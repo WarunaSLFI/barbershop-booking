@@ -62,7 +62,9 @@ export function createOwnerSample(now = new Date()) {
       }
       const startsAt = new Date(start).toISOString();
       if (slots.some((slot) => slot.startsAt === startsAt)) throw new Error('That slot is already open.');
-      slots.push({ id: 'sample-slot-' + nextId++, startsAt, bookingId: null });
+      const slot: OwnerSlot = { id: 'sample-slot-' + nextId++, startsAt, bookingId: null };
+      slots.push(slot);
+      return { slot: { ...slot } };
     },
     close: async (_key, id) => {
       if (requireSlot(id).bookingId) throw new Error('Cancel the booking before closing the slot.');

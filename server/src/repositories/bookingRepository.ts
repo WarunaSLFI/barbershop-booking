@@ -1,7 +1,8 @@
+import type { Booking as BookingOf, BookingStatus as BookingStatusOf } from '../../../shared/api-contract.js';
 import type { Queryable } from '../db/index.js';
 
-export type Booking = { id: string; slotId: string; createdAt: Date };
-export type BookingStatus = { startsAt: Date; cancelled: boolean };
+export type Booking = BookingOf<Date>;
+export type BookingStatus = BookingStatusOf<Date>;
 
 /**
  * Inserts a booking if the slot is open, in the future and not already taken.

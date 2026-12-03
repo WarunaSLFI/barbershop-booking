@@ -1,3 +1,4 @@
+import type { AvailableSlot } from '../../shared/api-contract';
 import { useEffect, useRef, useState } from 'react';
 import {
   BookingNotCancellable,
@@ -8,9 +9,9 @@ import {
   SlotUnavailable,
 } from '../api/bookingApi';
 import { readBooking, rememberBooking, type ConfirmedBooking } from '../lib/bookingSession';
-import { groupSlots, type ApiSlot } from '../lib/schedule';
+import { groupSlots } from '../lib/schedule';
 
-type Availability = { status: 'loading' | 'failed' } | { status: 'ready'; slots: ApiSlot[] };
+type Availability = { status: 'loading' | 'failed' } | { status: 'ready'; slots: AvailableSlot[] };
 export type BookingAction = 'booking' | 'cancelling' | null;
 
 /** Customer booking flow: loads open slots, books one, and cancels it with the saved token. */

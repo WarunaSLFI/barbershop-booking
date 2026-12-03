@@ -1,8 +1,8 @@
 import type { Request, RequestHandler, Response } from 'express';
 import type { z } from 'zod';
+import type { ApiError } from '../../../shared/api-contract.js';
 
-export type ErrorBody = { code?: string; message: string };
-export type Rejection = { status: number; body: ErrorBody };
+export type Rejection = { status: number; body: ApiError };
 
 /**
  * Parses the parts of a request a route cares about with a Zod schema, then calls the

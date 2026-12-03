@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import type { BookingStatusResponse, CreateBookingResponse, SlotsResponse } from '../../../shared/api-contract.js';
 import { validateRequest, type Rejection } from '../middleware/validateRequest.js';
 import type { BookingService } from '../services/bookingService.js';
 import { bookingAccessRequest, createBookingRequest } from '../validation/schemas.js';
@@ -20,7 +21,7 @@ export function bookingRoutes(service: BookingService): Router {
   const router = Router();
 
   router.get('/slots', async (_req, res) => {
-    res.json({ slots: await service.listAvailableSlots() });
+    res.json({ slots: await service.listAvailableSlots() } satisfies SlotsResponse<Date>);
   });
 
   router.post(
@@ -28,7 +29,9 @@ export function bookingRoutes(service: BookingService): Router {
     validateRequest(createBookingRequest, invalidSlot, async ({ body }, res) => {
       const result = await service.bookSlot(body.slotId);
       if (result.kind === 'created') {
-        res.status(201).json({ booking: result.booking, cancelToken: result.cancelToken });
+        res
+          .status(201)
+          .json({ booking: result.booking, cancelToken: result.cancelToken } satisfies CreateBookingResponse<Date>);
         return;
       }
       const { status, body: error } = result.kind === 'missing' ? slotNotFound : slotUnavailable;
@@ -44,7 +47,7 @@ export function bookingRoutes(service: BookingService): Router {
         res.status(bookingNotFound.status).json(bookingNotFound.body);
         return;
       }
-      res.json({ booking });
+      res.json({ booking } satisfies BookingStatusResponse<Date>);
     }),
   );
 
