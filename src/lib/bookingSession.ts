@@ -1,4 +1,4 @@
-import type { Cancellation } from './bookingApi';
+import type { Cancellation } from '../api/bookingApi';
 
 const STORAGE_KEY = 'barbershop.local-booking';
 

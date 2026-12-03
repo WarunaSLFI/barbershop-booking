@@ -1,4 +1,4 @@
-import type { ApiSlot } from './schedule';
+import type { ApiSlot } from '../lib/schedule';
 
 export class SlotUnavailable extends Error {}
 export class BookingNotCancellable extends Error {}

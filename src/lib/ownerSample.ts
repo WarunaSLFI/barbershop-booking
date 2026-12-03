@@ -1,4 +1,4 @@
-import type { ownerApi, OwnerSlot } from './ownerApi';
+import type { ownerApi, OwnerSlot } from '../api/ownerApi';
 import { SHOP_TIME_ZONE } from './schedule';
 
 const dateFormat = new Intl.DateTimeFormat('sv-SE', {
