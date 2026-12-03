@@ -1,4 +1,13 @@
-export type OwnerSlot = { id: string; startsAt: string; bookingId: string | null };
+import type {
+  ApiError,
+  MoveBookingRequest,
+  OpenSlotRequest,
+  OpenSlotResponse,
+  OwnerCancelRequest,
+  OwnerSlotsResponse,
+} from '../../shared/api-contract';
+
+export type { OwnerSlot } from '../../shared/api-contract';
 
 async function request<T>(key: string, path: string, method = 'GET', body?: object): Promise<T> {
   const response = await fetch('/api/owner' + path, {
@@ -11,7 +20,7 @@ async function request<T>(key: string, path: string, method = 'GET', body?: obje
     body: body ? JSON.stringify(body) : undefined,
   });
   if (!response.ok) {
-    const issue = await response.json().catch(() => null);
+    const issue = (await response.json().catch(() => null)) as Partial<ApiError> | null;
     throw new Error(
       typeof issue?.message === 'string' ? issue.message : 'The owner API did not respond. Please try again.',
     );
@@ -20,11 +29,17 @@ async function request<T>(key: string, path: string, method = 'GET', body?: obje
 }
 
 export const ownerApi = {
-  list: async (key: string) => (await request<{ slots: OwnerSlot[] }>(key, '/slots')).slots,
-  add: (key: string, date: string, time: string) => request(key, '/slots', 'POST', { date, time }),
-  close: (key: string, id: string) => request(key, '/slots/' + encodeURIComponent(id), 'DELETE'),
+  list: async (key: string) => (await request<OwnerSlotsResponse>(key, '/slots')).slots,
+  add: (key: string, date: string, time: string) =>
+    request<OpenSlotResponse>(key, '/slots', 'POST', { date, time } satisfies OpenSlotRequest),
+  close: (key: string, id: string) => request<void>(key, '/slots/' + encodeURIComponent(id), 'DELETE'),
   move: (key: string, id: string, fromSlotId: string, toSlotId: string) =>
-    request(key, '/bookings/' + encodeURIComponent(id) + '/move', 'POST', { fromSlotId, toSlotId }),
+    request<void>(key, '/bookings/' + encodeURIComponent(id) + '/move', 'POST', {
+      fromSlotId,
+      toSlotId,
+    } satisfies MoveBookingRequest),
   cancel: (key: string, id: string, slotId: string) =>
-    request(key, '/bookings/' + encodeURIComponent(id) + '/cancel', 'POST', { slotId }),
+    request<void>(key, '/bookings/' + encodeURIComponent(id) + '/cancel', 'POST', {
+      slotId,
+    } satisfies OwnerCancelRequest),
 };

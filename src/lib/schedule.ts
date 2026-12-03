@@ -1,6 +1,6 @@
+import type { AvailableSlot } from '../../shared/api-contract';
 export const SHOP_TIME_ZONE = 'Europe/Helsinki';
 
-export type ApiSlot = { id: string; startsAt: string };
 export type Slot = { id: string; time: string };
 export type BookingDay = { id: string; weekday: string; date: string; slots: Slot[] };
 
@@ -25,7 +25,7 @@ export function labelDate(id: string) {
   return fullDate.format(new Date(id + 'T12:00:00Z'));
 }
 
-export function groupSlots(slots: ApiSlot[]): BookingDay[] {
+export function groupSlots(slots: AvailableSlot[]): BookingDay[] {
   const days = new Map<string, BookingDay>();
   const ordered = slots
     .map((slot) => ({ ...slot, start: new Date(slot.startsAt) }))
