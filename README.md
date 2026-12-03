@@ -76,14 +76,15 @@ sequenceDiagram
   participant API
   participant DB as PostgreSQL
 
-  A->>API: POST /api/bookings (slot 10:00)
-  B->>API: POST /api/bookings (slot 10:00)
-  API->>DB: BEGIN; lock slot (A)
-  API->>DB: BEGIN; lock slot (B) - waits
-  API->>DB: INSERT booking (A); COMMIT
+  A->>API: POST /api/bookings (10:00)
+  B->>API: POST /api/bookings (10:00)
+  API->>DB: A: BEGIN, lock slot
+  API->>DB: B: BEGIN, lock slot
+  Note over DB: B waits for A's lock
+  API->>DB: A: insert booking, COMMIT
   API-->>A: 201 Created + cancel token
-  DB-->>API: lock released, B continues
-  API->>DB: INSERT … ON CONFLICT DO NOTHING (B) - no row
+  Note over DB: Lock released, B continues
+  API->>DB: B: insert skipped (slot already booked)
   API-->>B: 409 Slot unavailable
 ```
 
