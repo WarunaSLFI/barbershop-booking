@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import type { OpenSlotResponse, OwnerSlotsResponse } from '../../../shared/api-contract.js';
 import { requireOwnerKey } from '../middleware/requireOwnerKey.js';
 import { validateRequest, type Rejection } from '../middleware/validateRequest.js';
 import type { OwnerScheduleService } from '../services/ownerScheduleService.js';
@@ -32,7 +33,7 @@ export function ownerRoutes(service: OwnerScheduleService, ownerKey: string | un
   router.use(requireOwnerKey(ownerKey));
 
   router.get('/slots', async (_req, res) => {
-    res.json({ slots: await service.listSlots() });
+    res.json({ slots: await service.listSlots() } satisfies OwnerSlotsResponse<Date>);
   });
 
   router.post(
@@ -40,7 +41,7 @@ export function ownerRoutes(service: OwnerScheduleService, ownerKey: string | un
     validateRequest(openSlotRequest, invalidSlotTime, async ({ body }, res) => {
       const result = await service.openSlot(body.date, body.time);
       if (result.status === 'created') {
-        res.status(201).json({ slot: result.slot });
+        res.status(201).json({ slot: result.slot } satisfies OpenSlotResponse<Date>);
         return;
       }
       const { status, body: error } = result.status === 'invalid' ? outsideSchedule : slotAlreadyOpen;

@@ -1,7 +1,8 @@
+import type { AvailableSlot as AvailableSlotOf, OwnerSlot as OwnerSlotOf } from '../../../shared/api-contract.js';
 import type { Queryable } from '../db/index.js';
 
-export type AvailableSlot = { id: string; startsAt: Date };
-export type OwnerSlot = { id: string; startsAt: Date; bookingId: string | null };
+export type AvailableSlot = AvailableSlotOf<Date>;
+export type OwnerSlot = OwnerSlotOf<Date>;
 
 const BOOKING_WINDOW = "INTERVAL '14 days'";
 

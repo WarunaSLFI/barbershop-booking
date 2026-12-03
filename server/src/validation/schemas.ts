@@ -1,4 +1,10 @@
 import { z } from 'zod';
+import type {
+  CreateBookingRequest,
+  MoveBookingRequest,
+  OpenSlotRequest,
+  OwnerCancelRequest,
+} from '../../../shared/api-contract.js';
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -30,7 +36,7 @@ const bookingParams = z.object({ id });
 // Customer API
 
 export const createBookingRequest = z.object({
-  body: z.object({ slotId: id }),
+  body: z.object({ slotId: id }) satisfies z.ZodType<CreateBookingRequest>,
 });
 
 export const bookingAccessRequest = z.object({
@@ -41,7 +47,7 @@ export const bookingAccessRequest = z.object({
 // Owner API
 
 export const openSlotRequest = z.object({
-  body: z.object({ date: calendarDate, time: slotTime }),
+  body: z.object({ date: calendarDate, time: slotTime }) satisfies z.ZodType<OpenSlotRequest>,
 });
 
 export const slotRequest = z.object({
@@ -50,10 +56,12 @@ export const slotRequest = z.object({
 
 export const moveBookingRequest = z.object({
   params: bookingParams,
-  body: z.object({ fromSlotId: id, toSlotId: id }).refine(({ fromSlotId, toSlotId }) => fromSlotId !== toSlotId),
+  body: z
+    .object({ fromSlotId: id, toSlotId: id })
+    .refine(({ fromSlotId, toSlotId }) => fromSlotId !== toSlotId) satisfies z.ZodType<MoveBookingRequest>,
 });
 
 export const ownerCancelRequest = z.object({
   params: bookingParams,
-  body: z.object({ slotId: id }),
+  body: z.object({ slotId: id }) satisfies z.ZodType<OwnerCancelRequest>,
 });

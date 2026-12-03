@@ -1,7 +1,8 @@
-import type { ErrorRequestHandler } from 'express';
+import type { ErrorRequestHandler, Response } from 'express';
+import type { ApiError } from '../../../shared/api-contract.js';
 
 /** Maps body-parser failures to clear 4xx errors and hides everything else behind a 500. */
-export const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
+export const errorHandler: ErrorRequestHandler = (error, _req, res: Response<ApiError>, _next) => {
   if (error?.type === 'entity.parse.failed') {
     res.status(400).json({ code: 'INVALID_JSON', message: 'Send a valid JSON request body.' });
   } else if (error?.type === 'entity.too.large') {
