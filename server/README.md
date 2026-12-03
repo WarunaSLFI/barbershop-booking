@@ -1,6 +1,6 @@
 # Booking API
 
-This local preview uses Node.js, TypeScript, Express, and PostgreSQL. It provides availability, booking creation, and cancellation. The Vite development server proxies the booking screen’s requests to this API on port 3001. There are no customer accounts or owner routes. Keep this preview local until those controls are in place.
+This local preview uses Node.js, TypeScript, Express, and PostgreSQL. It provides availability, booking creation, and cancellation. The Vite development server proxies the booking screen’s requests to this API on port 3001. Owner routes are optional and there are no customer accounts. Keep this preview local until those controls are in place.
 
 ## Run locally
 
@@ -29,3 +29,17 @@ The workflow checks availability under a row lock. A PostgreSQL partial unique i
 ## Test
 
 Set `TEST_DATABASE_URL` to a separate database whose name ends with `_test`, then run `npm test`. The suite creates and removes its own schema. It holds a slot lock long enough to confirm that two HTTP requests are waiting in PostgreSQL at the same time, then checks that exactly one returns 201, one returns 409 and one active record remains.
+
+## Owner preview
+
+Set a new key in the shell that starts the API. Do not commit the key or expose this preview outside localhost:
+
+```sh
+export OWNER_ACCESS_KEY="$(openssl rand -hex 32)"
+npm run db:migrate
+npm start
+```
+
+Use that local key in the dashboard at `/owner` on the Vite URL. Owner API requests require it as a bearer credential; the UI holds it in memory only. If unset, owner routes are disabled. The key is for the local preview, not production authentication.
+
+Closing an available slot is separate from cancelling a booking. Cancellation leaves the slot open. A move locks the original and new slots, checks the new slot is still free, and records the change in the same transaction. The original booking ID and private cancellation credential stay the same. The customer tab can check its current booking status on reload without using the owner key.

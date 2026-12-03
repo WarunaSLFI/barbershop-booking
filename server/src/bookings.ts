@@ -59,9 +59,17 @@ export async function cancelBooking(pool: Pool, bookingId: string, token: string
   const result = await pool.query(`
     UPDATE bookings AS b
     SET cancelled_at = COALESCE(b.cancelled_at, clock_timestamp())
-    FROM slots AS s
-    WHERE b.id = $1 AND b.cancellation_token_hash = $2 AND b.slot_id = s.id
-      AND (b.cancelled_at IS NOT NULL OR s.starts_at > clock_timestamp())
+    WHERE b.id = $1 AND b.cancellation_token_hash = $2
+      AND (b.cancelled_at IS NOT NULL OR EXISTS (SELECT 1 FROM slots AS s WHERE s.id = b.slot_id AND s.starts_at > clock_timestamp()))
   `, [bookingId, hashToken(token)]);
   return result.rowCount === 1;
+}
+
+export async function readBookingStatus(pool: Pool, bookingId: string, token: string) {
+  const { rows } = await pool.query<{ startsAt: Date; cancelled: boolean }>(`
+    SELECT s.starts_at AS "startsAt", b.cancelled_at IS NOT NULL AS cancelled
+    FROM bookings AS b JOIN slots AS s ON s.id = b.slot_id
+    WHERE b.id = $1 AND b.cancellation_token_hash = $2
+  `, [bookingId, hashToken(token)]);
+  return rows[0] ?? null;
 }

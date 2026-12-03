@@ -17,12 +17,13 @@ appUrl.searchParams.set('application_name', schema);
 const pool = makePool(appUrl.href);
 let server: Server | undefined;
 let api: string;
+const ownerKey = '1'.repeat(64);
 
 before(async () => {
   await admin.query('CREATE SCHEMA ' + schema);
   await migrate(pool);
   await migrate(pool);
-  const listener = createApp(pool).listen(0, '127.0.0.1');
+  const listener = createApp(pool, ownerKey).listen(0, '127.0.0.1');
   server = listener;
   await new Promise<void>((resolve, reject) => {
     listener.once('listening', resolve);
@@ -43,7 +44,7 @@ after(async () => {
 });
 
 beforeEach(async () => {
-  await pool.query('TRUNCATE bookings, slots');
+  await pool.query('TRUNCATE booking_moves, bookings, slots');
 });
 
 async function slot(hours: number, open = true) {
@@ -204,4 +205,96 @@ test('cannot cancel after the appointment has started', async () => {
   assert.equal((await cancel(original.booking.id, original.cancelToken)).status, 404);
   const { rows } = await pool.query('SELECT cancelled_at FROM bookings WHERE id = $1', [original.booking.id]);
   assert.equal(rows[0].cancelled_at, null);
+});
+
+function owner(path: string, method = 'GET', body?: object, key = ownerKey) {
+  return fetch(api + '/api/owner' + path, {
+    method,
+    headers: { authorization: 'Bearer ' + key, ...(body ? { 'content-type': 'application/json' } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(10_000),
+  });
+}
+
+test('protects owner reads and writes with the owner key', async () => {
+  const id = await slot(2);
+  assert.equal((await fetch(api + '/api/owner/slots')).status, 401);
+  assert.equal((await owner('/slots/' + id, 'DELETE', undefined, '2'.repeat(64))).status, 401);
+  assert.equal((await reserve(id)).status, 201);
+});
+
+test('opens, closes and reopens a Helsinki slot and rejects invalid input', async () => {
+  const date = new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'Europe/Helsinki', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).format(new Date(Date.now() + 2 * 86_400_000));
+  assert.equal((await owner('/slots', 'POST', { date, time: '09:15' })).status, 400);
+  assert.equal((await owner('/slots', 'POST', { date: '2026-02-31', time: '09:30' })).status, 400);
+  const response = await owner('/slots', 'POST', { date, time: '09:30' });
+  assert.equal(response.status, 201);
+  const { slot: created } = await response.json() as { slot: { id: string; startsAt: string } };
+  const time = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Helsinki', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).format(new Date(created.startsAt));
+  assert.equal(time, '09:30');
+  assert.equal((await owner('/slots', 'POST', { date, time: '09:30' })).status, 409);
+  assert.equal((await owner('/slots/' + created.id, 'DELETE')).status, 204);
+  assert.equal((await reserve(created.id)).status, 409);
+  const reopened = await owner('/slots', 'POST', { date, time: '09:30' });
+  assert.equal(reopened.status, 201);
+  assert.equal((await reopened.json() as { slot: { id: string } }).slot.id, created.id);
+});
+
+test('does not close a booked slot, and cancellation releases it with history intact', async () => {
+  const id = await slot(2);
+  const first = await receipt(id);
+  const ownerSchedule = await (await owner('/slots')).json() as { slots: { id: string; bookingId: string }[] };
+  assert.deepEqual(ownerSchedule.slots.map(({ id, bookingId }) => ({ id, bookingId })), [{ id, bookingId: first.booking.id }]);
+  assert.equal((await owner('/slots/' + id, 'DELETE')).status, 409);
+  assert.equal((await owner('/bookings/' + first.booking.id + '/cancel', 'POST', { slotId: id })).status, 204);
+  const receiptStatus = await fetch(api + '/api/bookings/' + first.booking.id, {
+    headers: { authorization: 'Bearer ' + first.cancelToken },
+  });
+  assert.equal(receiptStatus.status, 200);
+  assert.equal((await receiptStatus.json() as { booking: { cancelled: boolean } }).booking.cancelled, true);
+  assert.equal((await reserve(id)).status, 201);
+});
+
+test('moves a booking only to a free slot, retains its credential and records the move', async () => {
+  const original = await slot(2);
+  const free = await slot(3);
+  const occupied = await slot(4);
+  const first = await receipt(original);
+  await receipt(occupied);
+  const movePath = '/bookings/' + first.booking.id + '/move';
+  assert.equal((await owner(movePath, 'POST', { fromSlotId: original, toSlotId: occupied })).status, 409);
+  assert.equal((await owner(movePath, 'POST', { fromSlotId: original, toSlotId: free })).status, 204);
+  assert.equal((await owner(movePath, 'POST', { fromSlotId: original, toSlotId: occupied })).status, 409);
+  assert.equal((await owner('/bookings/' + first.booking.id + '/cancel', 'POST', { slotId: original })).status, 409);
+  assert.equal((await reserve(free)).status, 409);
+  assert.equal((await reserve(original)).status, 201);
+
+  const statusPath = api + '/api/bookings/' + first.booking.id;
+  assert.equal((await fetch(statusPath)).status, 404);
+  const status = await fetch(statusPath, { headers: { authorization: 'Bearer ' + first.cancelToken } });
+  assert.equal(status.status, 200);
+  const { rows } = await pool.query<{ starts_at: Date }>('SELECT starts_at FROM slots WHERE id = $1', [free]);
+  assert.equal((await status.json() as { booking: { startsAt: string } }).booking.startsAt, rows[0].starts_at.toISOString());
+  const history = await pool.query('SELECT from_slot_id, to_slot_id FROM booking_moves WHERE booking_id = $1', [first.booking.id]);
+  assert.deepEqual(history.rows, [{ from_slot_id: original, to_slot_id: free }]);
+  assert.equal((await cancel(first.booking.id, first.cancelToken)).status, 204);
+});
+
+test('a concurrent owner move and customer reservation cannot both take the same slot', async () => {
+  const original = await slot(2);
+  const target = await slot(3);
+  const first = await receipt(original);
+  const [move, booking] = await Promise.all([
+    owner('/bookings/' + first.booking.id + '/move', 'POST', { fromSlotId: original, toSlotId: target }),
+    reserve(target),
+  ]);
+  assert.ok((move.status === 204 && booking.status === 409) || (move.status === 409 && booking.status === 201));
+  const result = await pool.query<{ count: number }>(
+    'SELECT count(*)::int AS count FROM bookings WHERE slot_id = $1 AND cancelled_at IS NULL', [target],
+  );
+  assert.equal(result.rows[0].count, 1);
 });

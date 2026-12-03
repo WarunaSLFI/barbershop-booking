@@ -43,3 +43,14 @@ export async function cancelBooking({ bookingId, cancelToken }: Cancellation): P
   if (response.status === 404) throw new BookingNotCancellable();
   if (response.status !== 204) throw new Error('Cancellation request failed');
 }
+
+export async function fetchBookingStatus({ bookingId, cancelToken }: Cancellation, signal: AbortSignal) {
+  const response = await fetch('/api/bookings/' + encodeURIComponent(bookingId), {
+    signal, cache: 'no-store', headers: { Authorization: 'Bearer ' + cancelToken },
+  });
+  if (!response.ok) throw new Error('Booking status request failed');
+  const { booking } = await response.json();
+  if (typeof booking?.startsAt !== 'string' || !Number.isFinite(Date.parse(booking.startsAt)) ||
+      typeof booking.cancelled !== 'boolean') throw new Error('Invalid booking status response');
+  return booking as { startsAt: string; cancelled: boolean };
+}

@@ -4,8 +4,9 @@ import '@fontsource/lato/latin-400.css';
 import '@fontsource/lato/latin-700.css';
 import '@fontsource/lato/latin-900.css';
 import { BookingScreen } from './BookingScreen';
+import { OwnerDashboard } from './OwnerDashboard';
 import './styles.css';
 
 createRoot(document.getElementById('root')!).render(
-  <StrictMode><BookingScreen /></StrictMode>,
+  <StrictMode>{location.pathname.replace(/\/$/, '') === '/owner' ? <OwnerDashboard /> : <BookingScreen />}</StrictMode>,
 );
