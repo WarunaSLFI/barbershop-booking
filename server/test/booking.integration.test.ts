@@ -143,3 +143,65 @@ test('a cancelled booking can remain in history without blocking a new booking',
   );
   assert.deepEqual(rows[0], { total: 2, active: 1 });
 });
+
+type BookingReceipt = { booking: { id: string }; cancelToken: string };
+
+async function receipt(slotId: string): Promise<BookingReceipt> {
+  const response = await reserve(slotId);
+  assert.equal(response.status, 201);
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  return response.json() as Promise<BookingReceipt>;
+}
+
+function cancel(id: string, token?: string) {
+  return fetch(api + '/api/bookings/' + id + '/cancel', {
+    method: 'POST',
+    headers: token ? { authorization: 'Bearer ' + token } : undefined,
+    signal: AbortSignal.timeout(10_000),
+  });
+}
+
+test('releases the slot, preserves history, and makes cancellation retries safe', async () => {
+  const id = await slot(2);
+  const old = await receipt(id);
+  const { rows: before } = await pool.query<{ cancellation_token_hash: string }>(
+    'SELECT cancellation_token_hash FROM bookings WHERE id = $1', [old.booking.id],
+  );
+  assert.match(old.cancelToken, /^[0-9a-f]{64}$/);
+  assert.notEqual(before[0].cancellation_token_hash, old.cancelToken);
+  assert.equal((await cancel(old.booking.id, old.cancelToken)).status, 204);
+  const schedule = await (await fetch(api + '/api/slots')).json() as { slots: { id: string }[] };
+  assert.deepEqual(schedule.slots.map(({ id }) => id), [id]);
+  const next = await receipt(id);
+  assert.equal((await cancel(old.booking.id, old.cancelToken)).status, 204);
+  const { rows } = await pool.query<{ id: string; cancelled_at: Date | null }>(
+    'SELECT id, cancelled_at FROM bookings WHERE slot_id = $1', [id],
+  );
+  assert.equal(rows.length, 2);
+  assert.ok(rows.find((row) => row.id === old.booking.id)?.cancelled_at);
+  assert.equal(rows.find((row) => row.id === next.booking.id)?.cancelled_at, null);
+});
+
+test('refuses cancellation without the matching credential', async () => {
+  const first = await receipt(await slot(2));
+  const other = await receipt(await slot(3));
+  assert.equal((await cancel(first.booking.id)).status, 404);
+  assert.equal((await cancel(first.booking.id, other.cancelToken)).status, 404);
+  assert.equal((await cancel(randomUUID(), first.cancelToken)).status, 404);
+  const { rows } = await pool.query<{ count: number }>(
+    'SELECT count(*)::int AS count FROM bookings WHERE cancelled_at IS NULL',
+  );
+  assert.equal(rows[0].count, 2);
+});
+
+test('cannot cancel after the appointment has started', async () => {
+  const id = await slot(2);
+  const original = await receipt(id);
+  await pool.query(`
+    UPDATE slots SET starts_at = date_bin('30 minutes', statement_timestamp(), TIMESTAMPTZ '2000-01-01 00:00:00+00')
+      - interval '1 hour' WHERE id = $1
+  `, [id]);
+  assert.equal((await cancel(original.booking.id, original.cancelToken)).status, 404);
+  const { rows } = await pool.query('SELECT cancelled_at FROM bookings WHERE id = $1', [original.booking.id]);
+  assert.equal(rows[0].cancelled_at, null);
+});

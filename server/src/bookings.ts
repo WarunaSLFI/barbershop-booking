@@ -1,3 +1,4 @@
+import { createHash, randomBytes } from 'node:crypto';
 import type { Pool } from 'pg';
 
 type SlotRow = { id: string; startsAt: Date };
@@ -19,7 +20,7 @@ export async function listAvailableSlots(pool: Pool): Promise<SlotRow[]> {
 }
 
 type Outcome =
-  | { kind: 'created'; booking: BookingRow }
+  | { kind: 'created'; booking: BookingRow; cancelToken: string }
   | { kind: 'missing' }
   | { kind: 'unavailable' };
 
@@ -33,18 +34,34 @@ export async function bookSlot(pool: Pool, slotId: string): Promise<Outcome> {
       await db.query('COMMIT');
       return { kind: 'missing' };
     }
+    const cancelToken = randomBytes(32).toString('hex');
     const { rows } = await db.query<BookingRow>(`
-      INSERT INTO bookings (slot_id)
-      SELECT id FROM slots WHERE id = $1 AND is_open AND starts_at > clock_timestamp()
+      INSERT INTO bookings (slot_id, cancellation_token_hash)
+      SELECT id, $2 FROM slots WHERE id = $1 AND is_open AND starts_at > clock_timestamp()
       ON CONFLICT (slot_id) WHERE cancelled_at IS NULL DO NOTHING
       RETURNING id, slot_id AS "slotId", created_at AS "createdAt"
-    `, [slotId]);
+    `, [slotId, hashToken(cancelToken)]);
     await db.query('COMMIT');
-    return rows[0] ? { kind: 'created', booking: rows[0] } : { kind: 'unavailable' };
+    return rows[0] ? { kind: 'created', booking: rows[0], cancelToken } : { kind: 'unavailable' };
   } catch (error) {
     await db.query('ROLLBACK');
     throw error;
   } finally {
     db.release();
   }
+}
+
+function hashToken(token: string): string {
+  return createHash('sha256').update(token).digest('hex');
+}
+
+export async function cancelBooking(pool: Pool, bookingId: string, token: string): Promise<boolean> {
+  const result = await pool.query(`
+    UPDATE bookings AS b
+    SET cancelled_at = COALESCE(b.cancelled_at, clock_timestamp())
+    FROM slots AS s
+    WHERE b.id = $1 AND b.cancellation_token_hash = $2 AND b.slot_id = s.id
+      AND (b.cancelled_at IS NOT NULL OR s.starts_at > clock_timestamp())
+  `, [bookingId, hashToken(token)]);
+  return result.rowCount === 1;
 }

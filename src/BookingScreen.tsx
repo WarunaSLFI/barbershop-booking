@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { fetchSlots, saveBooking, SlotUnavailable } from './bookingApi';
+import { BookingNotCancellable, cancelBooking, fetchSlots, saveBooking, SlotUnavailable } from './bookingApi';
+import { readBooking, rememberBooking, type ConfirmedBooking } from './bookingSession';
 import { groupSlots, labelDate, type ApiSlot } from './schedule';
 
-type Choice = { dayId: string; time: string };
 type Availability =
   | { status: 'loading' | 'failed' }
   | { status: 'ready'; slots: ApiSlot[] };
@@ -12,8 +12,10 @@ export function BookingScreen() {
   const [refresh, setRefresh] = useState(0);
   const [dayId, setDayId] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [confirmed, setConfirmed] = useState<Choice | null>(null);
-  const [saving, setSaving] = useState(false);
+  const [confirmed, setConfirmed] = useState(readBooking);
+  const [action, setAction] = useState<'booking' | 'cancelling' | null>(null);
+  const [askCancel, setAskCancel] = useState(false);
+  const [cancelled, setCancelled] = useState(false);
   const [notice, setNotice] = useState('');
   const inFlight = useRef(false);
 
@@ -29,7 +31,7 @@ export function BookingScreen() {
   const days = availability.status === 'ready' ? groupSlots(availability.slots) : [];
   const day = days.find((item) => item.id === dayId) ?? days[0];
   const slot = day?.slots.find((item) => item.id === selectedId);
-  const controlsLocked = saving || Boolean(confirmed);
+  const controlsLocked = action !== null || Boolean(confirmed);
 
   function refreshSlots() {
     setSelectedId(null);
@@ -37,14 +39,20 @@ export function BookingScreen() {
     setRefresh((value) => value + 1);
   }
 
+  function updateConfirmation(booking: ConfirmedBooking | null) {
+    setConfirmed(booking);
+    rememberBooking(booking);
+  }
+
   async function confirmBooking() {
     if (!day || !slot || inFlight.current) return;
     inFlight.current = true;
-    setSaving(true);
+    setAction('booking');
     setNotice('');
+    setCancelled(false);
     try {
-      await saveBooking(slot.id);
-      setConfirmed({ dayId: day.id, time: slot.time });
+      const cancellation = await saveBooking(slot.id);
+      updateConfirmation({ ...cancellation, dayId: day.id, time: slot.time });
       setAvailability((current) => current.status === 'ready'
         ? { status: 'ready', slots: current.slots.filter((item) => item.id !== slot.id) }
         : current);
@@ -56,7 +64,33 @@ export function BookingScreen() {
       refreshSlots();
     } finally {
       inFlight.current = false;
-      setSaving(false);
+      setAction(null);
+    }
+  }
+
+  async function confirmCancellation() {
+    if (!confirmed || inFlight.current) return;
+    inFlight.current = true;
+    setAction('cancelling');
+    setNotice('');
+    try {
+      await cancelBooking(confirmed);
+      updateConfirmation(null);
+      setCancelled(true);
+      setAskCancel(false);
+      refreshSlots();
+    } catch (error) {
+      if (error instanceof BookingNotCancellable) {
+        setNotice('This booking is no longer available to cancel.');
+        updateConfirmation(null);
+        setAskCancel(false);
+        refreshSlots();
+      } else {
+        setNotice('Couldn’t verify the cancellation. Please try again.');
+      }
+    } finally {
+      inFlight.current = false;
+      setAction(null);
     }
   }
 
@@ -119,13 +153,21 @@ export function BookingScreen() {
                 : <span>Pick an available time to continue.</span>}
           </div>
           {notice && <p className="booking-notice" role="alert">{notice}</p>}
-          {confirmed ? (
-            <button type="button" className="primary" onClick={() => { setConfirmed(null); refreshSlots(); }}>
-              Back to available times
-            </button>
+          {cancelled && <p className="booking-success" role="status">Booking cancelled.</p>}
+          {confirmed ? askCancel ? (
+            <div className="cancel-actions">
+              <p>Cancel this appointment and release the time?</p>
+              <button type="button" className="primary danger" disabled={action !== null} onClick={confirmCancellation}>
+                {action === 'cancelling' ? 'Cancelling…' : 'Yes, cancel booking'}
+              </button>
+              <button type="button" className="secondary" disabled={action !== null}
+                onClick={() => { setAskCancel(false); setNotice(''); }}>Keep booking</button>
+            </div>
           ) : (
-            <button type="button" className="primary" disabled={!slot || saving} onClick={confirmBooking}>
-              {saving ? 'Saving booking…' : 'Confirm booking'}
+            <button type="button" className="secondary" onClick={() => setAskCancel(true)}>Cancel booking</button>
+          ) : (
+            <button type="button" className="primary" disabled={!slot || action !== null} onClick={confirmBooking}>
+              {action === 'booking' ? 'Saving booking…' : 'Confirm booking'}
             </button>
           )}
           <p className="demo-note">Saved to the local database. No real appointment is made.</p>
