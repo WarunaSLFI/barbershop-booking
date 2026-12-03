@@ -11,7 +11,11 @@ const assetPath = html.match(/src="(\/assets\/[^"]+\.js)"/)?.[1];
 assert.ok(assetPath);
 const js = await (await request(assetPath)).text();
 assert.match(js, /Portfolio demo only/);
-assert.doesNotMatch(js, /Owner view/);
+assert.match(js, /Try as owner/);
+assert.match(js, /Sample owner demo/);
+const ownerDemo = await request('/owner-demo');
+assert.equal(ownerDemo.status, 200);
+assert.match(ownerDemo.headers.get('content-type') ?? '', /text\/html/);
 assert.equal((await request('/owner')).status, 404);
 assert.equal((await request('/api/owner/slots')).status, 404);
 

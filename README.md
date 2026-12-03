@@ -2,9 +2,10 @@
 
 A mobile-friendly appointment booking app for a single barbershop. Customers can book or cancel a 30-minute haircut. The owner can manage availability, move bookings to free slots, and cancel bookings.
 
-**[Try the Railway demo](https://barbershop-booking-production-3d5d07fc.up.railway.app/)** · Book and cancel sample appointments without signing up. Bookings are saved in PostgreSQL. Railway sleeps when idle, so the first load may take a few seconds. The owner dashboard is available locally only.
+**[Try the Railway demo](https://barbershop-booking-production-3d5d07fc.up.railway.app/)** · No signup. The first load may take a few seconds if the service has been idle.
 
-**[Open the quick preview](https://waruna-barbershop-demo.peppy-bean-5301.chatgpt.site/)** · Try the same basic flow with sample data stored only in your browser tab.
+- **Customer:** Pick a time, book a sample appointment, and cancel it. This flow uses the Railway demo’s PostgreSQL database.
+- **Try as owner:** Open the sample dashboard from the demo. Try adding or closing a slot, moving a booking, or cancelling one. Changes stay on the page and never affect the customer demo or its database. The live owner API stays disabled; see the local setup below for the database-backed owner dashboard.
 
 ## Screenshots
 

@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { createOwnerSample } from './ownerSample';
 import { ownerApi, type OwnerSlot } from './ownerApi';
 import { SHOP_TIME_ZONE } from './schedule';
 
@@ -12,12 +13,14 @@ const hours = Array.from({ length: 48 }, (_, index) =>
 );
 type Edit = { kind: 'close' | 'cancel' | 'move'; slot: OwnerSlot };
 
-export function OwnerDashboard() {
+export function OwnerDashboard({ sampleDemo = false }: { sampleDemo?: boolean } = {}) {
+  const [sample] = useState(() => sampleDemo ? createOwnerSample() : null);
+  const api = sample?.api ?? ownerApi;
   const [key, setKey] = useState('');
   const [draftKey, setDraftKey] = useState('');
-  const [date, setDate] = useState(() => localDate.format(new Date()));
+  const [date, setDate] = useState(() => sample?.tomorrow ?? localDate.format(new Date()));
   const [time, setTime] = useState('09:00');
-  const [slots, setSlots] = useState<OwnerSlot[]>([]);
+  const [slots, setSlots] = useState<OwnerSlot[]>(() => sample?.initialSlots ?? []);
   const [filter, setFilter] = useState<'all' | 'booked'>('all');
   const [edit, setEdit] = useState<Edit | null>(null);
   const [destination, setDestination] = useState('');
@@ -35,7 +38,7 @@ export function OwnerDashboard() {
     setError('');
     try {
       const provided = draftKey.trim();
-      setSlots(await ownerApi.list(provided));
+      setSlots(await api.list(provided));
       setKey(provided);
       setDraftKey('');
     } catch (issue) {
@@ -59,7 +62,7 @@ export function OwnerDashboard() {
       setError(issue instanceof Error ? issue.message : 'Could not update the schedule.');
     }
     try {
-      setSlots(await ownerApi.list(key));
+      setSlots(await api.list(key));
     } catch {
       setError((message) => message ? message + ' The schedule could not refresh.' : 'The schedule could not refresh.');
     } finally {
@@ -78,14 +81,14 @@ export function OwnerDashboard() {
     event.preventDefault();
     if (!edit) return;
     const { kind, slot } = edit;
-    if (kind === 'close') void run(() => ownerApi.close(key, slot.id), 'Slot closed.');
+    if (kind === 'close') void run(() => api.close(key, slot.id), 'Slot closed.');
     if (kind === 'cancel' && slot.bookingId) {
       const bookingId = slot.bookingId;
-      void run(() => ownerApi.cancel(key, bookingId, slot.id), 'Booking cancelled. The slot is open again.');
+      void run(() => api.cancel(key, bookingId, slot.id), 'Booking cancelled. The slot is open again.');
     }
     if (kind === 'move' && slot.bookingId && destination) {
       const bookingId = slot.bookingId;
-      void run(() => ownerApi.move(key, bookingId, slot.id, destination), 'Booking moved. The original slot is open again.');
+      void run(() => api.move(key, bookingId, slot.id, destination), 'Booking moved. The original slot is open again.');
     }
   }
 
@@ -100,9 +103,10 @@ export function OwnerDashboard() {
         <h1 id="owner-title">Owner dashboard.</h1>
         <p className="hero-copy">Set your availability and manage upcoming bookings.</p>
       </section>
+      {sample && <p className="booking-notice">Sample owner demo. Changes stay on this page and reset when you refresh. They never affect customer bookings.</p>}
       {error && <p className="owner-message booking-notice" role="alert">{error}</p>}
       {notice && <p className="owner-message booking-success" role="status">{notice}</p>}
-      {!key ? (
+      {!sample && !key ? (
         <form className="panel owner-auth" onSubmit={unlock}>
           <h2>Unlock the dashboard</h2>
           <label>Owner access key<input required type="password" autoComplete="off" value={draftKey}
@@ -158,7 +162,7 @@ export function OwnerDashboard() {
           </section>
           <section className="panel owner-add" aria-labelledby="owner-add-title">
             <p className="eyebrow">30 MIN / HAIRCUT</p><h2 id="owner-add-title">Add a slot</h2>
-            <form onSubmit={(event) => { event.preventDefault(); void run(() => ownerApi.add(key, date, time), 'Slot added.'); }}>
+            <form onSubmit={(event) => { event.preventDefault(); void run(() => api.add(key, date, time), 'Slot added.'); }}>
               <label>Date<input type="date" required min={localDate.format(new Date())}
                 disabled={busy} value={date} onChange={(event) => setDate(event.target.value)} /></label>
               <label htmlFor="owner-new-time">Time</label><select id="owner-new-time" disabled={busy} value={time} onChange={(event) => setTime(event.target.value)}>
@@ -168,8 +172,10 @@ export function OwnerDashboard() {
             </form>
             <p className="demo-note">Add times for the next 14 days. All times are Helsinki time.</p>
             <button type="button" className="secondary" disabled={busy} onClick={() => {
-              setKey(''); setSlots([]); setEdit(null); setDestination(''); setFilter('all'); setNotice(''); setError('');
-            }}>Lock dashboard</button>
+              setKey(''); setSlots(sample?.reset() ?? []); setEdit(null); setDestination(''); setFilter('all');
+              setNotice(sample ? 'Sample schedule reset.' : ''); setError('');
+              if (sample) { setDate(sample.tomorrow); setTime('09:00'); }
+            }}>{sample ? 'Reset sample schedule' : 'Lock dashboard'}</button>
           </section>
         </div>
       )}
