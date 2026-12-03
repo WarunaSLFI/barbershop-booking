@@ -1,6 +1,6 @@
 import express, { type ErrorRequestHandler } from 'express';
 import type { Pool } from 'pg';
-import { bookSlot, listAvailableSlots } from './bookings.js';
+import { bookSlot, cancelBooking, listAvailableSlots } from './bookings.js';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -32,7 +32,16 @@ export function createApp(pool: Pool) {
       res.status(409).json({ code: 'SLOT_UNAVAILABLE', message: 'That time is no longer available. Please choose another.' });
       return;
     }
-    res.status(201).json({ booking: result.booking });
+    res.status(201).json({ booking: result.booking, cancelToken: result.cancelToken });
+  });
+
+  app.post('/api/bookings/:id/cancel', async (req, res) => {
+    const token = /^Bearer ([0-9a-f]{64})$/.exec(req.get('Authorization') ?? '')?.[1];
+    if (!uuid.test(req.params.id) || !token || !await cancelBooking(pool, req.params.id, token)) {
+      res.status(404).json({ code: 'BOOKING_NOT_CANCELLABLE', message: 'This booking could not be found or cannot be cancelled.' });
+      return;
+    }
+    res.status(204).end();
   });
 
   const handleError: ErrorRequestHandler = (error, _req, res, _next) => {

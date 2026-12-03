@@ -1,6 +1,9 @@
 import type { ApiSlot } from './schedule';
 
 export class SlotUnavailable extends Error {}
+export class BookingNotCancellable extends Error {}
+
+export type Cancellation = { bookingId: string; cancelToken: string };
 
 export async function fetchSlots(signal: AbortSignal): Promise<ApiSlot[]> {
   const response = await fetch('/api/slots', { signal, cache: 'no-store' });
@@ -16,7 +19,7 @@ function isSlot(value: unknown): value is ApiSlot {
   return typeof id === 'string' && typeof startsAt === 'string' && Number.isFinite(Date.parse(startsAt));
 }
 
-export async function saveBooking(slotId: string): Promise<void> {
+export async function saveBooking(slotId: string): Promise<Cancellation> {
   const response = await fetch('/api/bookings', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -24,6 +27,19 @@ export async function saveBooking(slotId: string): Promise<void> {
   });
   if (response.status === 404 || response.status === 409) throw new SlotUnavailable();
   if (response.status !== 201) throw new Error('Booking request failed');
-  const { booking } = await response.json();
-  if (typeof booking?.id !== 'string' || booking.slotId !== slotId) throw new Error('Invalid booking response');
+  const { booking, cancelToken } = await response.json();
+  if (typeof booking?.id !== 'string' || booking.slotId !== slotId ||
+      typeof cancelToken !== 'string' || !/^[0-9a-f]{64}$/.test(cancelToken)) {
+    throw new Error('Invalid booking response');
+  }
+  return { bookingId: booking.id, cancelToken };
+}
+
+export async function cancelBooking({ bookingId, cancelToken }: Cancellation): Promise<void> {
+  const response = await fetch('/api/bookings/' + encodeURIComponent(bookingId) + '/cancel', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + cancelToken },
+  });
+  if (response.status === 404) throw new BookingNotCancellable();
+  if (response.status !== 204) throw new Error('Cancellation request failed');
 }

@@ -42,4 +42,4 @@ Open the local URL printed by Vite. Its dev proxy sends `/api` requests to the l
 
 Run `npm test` for the interface checks and `npm run build` for type checking and the production build. To run the PostgreSQL integration tests, see the [API instructions](server/README.md).
 
-**Status:** The preview loads available times from PostgreSQL and saves bookings. Reloading the schedule does not bring back booked slots. This is a local preview only: cancellation, accounts, owner tools, and deployment are not implemented yet.
+**Status:** The local preview loads times from PostgreSQL and saves bookings. The current browser tab remembers its confirmation across reloads. Cancelling an upcoming booking releases the time, but the original booking stays in the database. Closing the tab ends access to the local confirmation; accounts, owner tools, and deployment are not implemented yet.

@@ -78,3 +78,13 @@ legend { padding: 0; margin: 0 0 9px; font-weight: 900; font-size: .9rem; }
   .days, .times { gap: 5px; }
   .date-button { font-size: .74rem; }
 }
+.secondary {
+  display: block; width: 100%; min-height: 44px; margin-top: 11px; padding: 8px;
+  color: var(--dark); border: 1px solid #aeb8a9; border-radius: 11px; background: transparent; font-weight: 900;
+}
+.secondary:hover:not(:disabled) { background: #e4efd7; }
+.secondary:disabled { opacity: .65; }
+.cancel-actions p, .booking-success { margin: 13px 0 0; color: var(--muted); line-height: 1.45; font-size: .9rem; }
+.booking-success { font-weight: 900; color: #35553c; }
+.primary.danger:not(:disabled) { background: #842e20; }
+.primary.danger:hover:not(:disabled) { background: #692418; }
