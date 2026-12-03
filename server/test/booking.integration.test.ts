@@ -5,7 +5,7 @@ import { setTimeout as pause } from 'node:timers/promises';
 import { after, before, beforeEach, test } from 'node:test';
 import type { AddressInfo } from 'node:net';
 import { createApp } from '../src/app.js';
-import { makePool, migrate } from '../src/db.js';
+import { makePool, runMigrations } from '../src/db/index.js';
 
 const testUrl = new URL(process.env.TEST_DATABASE_URL ?? 'postgresql://localhost/missing');
 assert.match(testUrl.pathname, /_test$/, 'TEST_DATABASE_URL must point to a dedicated database ending in _test');
@@ -21,8 +21,8 @@ const ownerKey = '1'.repeat(64);
 
 before(async () => {
   await admin.query('CREATE SCHEMA ' + schema);
-  await migrate(pool);
-  await migrate(pool);
+  await runMigrations(pool);
+  await runMigrations(pool);
   const listener = createApp(pool, ownerKey).listen(0, '127.0.0.1');
   server = listener;
   await new Promise<void>((resolve, reject) => {
