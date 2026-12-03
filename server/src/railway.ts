@@ -58,14 +58,24 @@ const helsinkiDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Helsink
 app.get('/api/slots', async (_req, res, next) => {
   const today = helsinkiDay.format(new Date());
   if (today !== sampleDay && !sampleSeed) {
-    sampleSeed = pool.query(`
+    sampleSeed = pool
+      .query(
+        `
       INSERT INTO slots (starts_at)
       SELECT ($1::date + day_offset + TIME '10:00' + slot_offset * INTERVAL '30 minutes')
              AT TIME ZONE 'Europe/Helsinki'
       FROM generate_series(1, 3) AS day_offset
       CROSS JOIN generate_series(0, 7) AS slot_offset
       ON CONFLICT (starts_at) DO NOTHING
-    `, [today]).then(() => { sampleDay = today; }).finally(() => { sampleSeed = undefined; });
+    `,
+        [today],
+      )
+      .then(() => {
+        sampleDay = today;
+      })
+      .finally(() => {
+        sampleSeed = undefined;
+      });
   }
   try {
     await sampleSeed;

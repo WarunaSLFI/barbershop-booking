@@ -2,10 +2,16 @@ import type { ownerApi, OwnerSlot } from './ownerApi';
 import { SHOP_TIME_ZONE } from './schedule';
 
 const dateFormat = new Intl.DateTimeFormat('sv-SE', {
-  timeZone: SHOP_TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit',
+  timeZone: SHOP_TIME_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
 });
 const timeFormat = new Intl.DateTimeFormat('en-GB', {
-  timeZone: SHOP_TIME_ZONE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  timeZone: SHOP_TIME_ZONE,
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
 });
 const hour = 3_600_000;
 
@@ -25,19 +31,22 @@ export function createOwnerSample(now = new Date()) {
   const tomorrow = new Date(day + 24 * hour).toISOString().slice(0, 10);
   const nextDay = new Date(day + 48 * hour).toISOString().slice(0, 10);
   const fixtures: [string, string, string | null][] = [
-    [tomorrow, '10:00', 'sample-booking-1'], [tomorrow, '10:30', null],
-    [tomorrow, '11:00', null], [nextDay, '13:00', 'sample-booking-2'],
+    [tomorrow, '10:00', 'sample-booking-1'],
+    [tomorrow, '10:30', null],
+    [tomorrow, '11:00', null],
+    [nextDay, '13:00', 'sample-booking-2'],
     [nextDay, '13:30', null],
   ];
-  const seed = (): OwnerSlot[] => fixtures.map(([date, time, bookingId], index) => ({
-    id: 'sample-slot-' + index,
-    startsAt: new Date(sampleStart(date, time)!).toISOString(),
-    bookingId,
-  }));
+  const seed = (): OwnerSlot[] =>
+    fixtures.map(([date, time, bookingId], index) => ({
+      id: 'sample-slot-' + index,
+      startsAt: new Date(sampleStart(date, time)!).toISOString(),
+      bookingId,
+    }));
   let slots = seed();
   let nextId = slots.length;
-  const snapshot = () => slots.map((slot) => ({ ...slot }))
-    .sort((left, right) => left.startsAt.localeCompare(right.startsAt));
+  const snapshot = () =>
+    slots.map((slot) => ({ ...slot })).sort((left, right) => left.startsAt.localeCompare(right.startsAt));
   const requireSlot = (id: string) => {
     const slot = slots.find((entry) => entry.id === id);
     if (!slot) throw new Error('That sample slot no longer exists.');
@@ -73,7 +82,13 @@ export function createOwnerSample(now = new Date()) {
     },
   };
   return {
-    api, tomorrow, initialSlots: snapshot(),
-    reset: () => { slots = seed(); nextId = slots.length; return snapshot(); },
+    api,
+    tomorrow,
+    initialSlots: snapshot(),
+    reset: () => {
+      slots = seed();
+      nextId = slots.length;
+      return snapshot();
+    },
   };
 }

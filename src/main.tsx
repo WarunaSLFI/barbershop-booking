@@ -12,8 +12,12 @@ const path = location.pathname.replace(/\/$/, '');
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {hostedDemo && path === '/owner-demo' ? <OwnerDashboard sampleDemo />
-      : !hostedDemo && path === '/owner' ? <OwnerDashboard />
-      : <BookingScreen hostedDemo={hostedDemo} />}
+    {hostedDemo && path === '/owner-demo' ? (
+      <OwnerDashboard sampleDemo />
+    ) : !hostedDemo && path === '/owner' ? (
+      <OwnerDashboard />
+    ) : (
+      <BookingScreen hostedDemo={hostedDemo} />
+    )}
   </StrictMode>,
 );

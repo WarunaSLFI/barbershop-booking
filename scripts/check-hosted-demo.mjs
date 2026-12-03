@@ -33,15 +33,20 @@ const responses = await Promise.all([
   request('/api/bookings', bookingRequest),
   request('/api/bookings', bookingRequest),
 ]);
-assert.deepEqual(responses.map(r => r.status).sort(), [201, 409]);
-const { booking, cancelToken } = await responses.find(r => r.status === 201).json();
+assert.deepEqual(responses.map((r) => r.status).sort(), [201, 409]);
+const { booking, cancelToken } = await responses.find((r) => r.status === 201).json();
 const authorization = { Authorization: 'Bearer ' + cancelToken };
 assert.equal((await request('/api/bookings/' + booking.id, { headers: authorization })).status, 200);
-assert.equal((await request('/api/bookings/' + booking.id + '/cancel', {
-  method: 'POST',
-  headers: authorization,
-})).status, 204);
-assert.ok((await (await request('/api/slots')).json()).slots.some(s => s.id === slotId));
+assert.equal(
+  (
+    await request('/api/bookings/' + booking.id + '/cancel', {
+      method: 'POST',
+      headers: authorization,
+    })
+  ).status,
+  204,
+);
+assert.ok((await (await request('/api/slots')).json()).slots.some((s) => s.id === slotId));
 
 let lastStatus;
 for (let i = 0; i < 121 && lastStatus !== 429; i++) {
