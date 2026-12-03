@@ -24,7 +24,11 @@ A successful booking response includes a private `cancelToken`. The client keeps
 
 ## Concurrency
 
-The workflow checks availability under a row lock. A PostgreSQL partial unique index independently guarantees that a slot has at most one active booking, while allowing cancelled bookings to remain in history. Slot updates must use the same locking rule when the owner controls are added.
+The workflow checks availability under a row lock. A PostgreSQL partial unique index independently guarantees that a slot has at most one active booking, while allowing cancelled bookings to remain in history. Owner actions that change a slot (close, move) take the same lock first. See the [root README](../README.md#how-double-bookings-are-prevented) for a diagram.
+
+## Code layout
+
+`routes/` handles HTTP and Zod validation, `services/` holds the booking rules and transactions, and `repositories/` holds the SQL. Request and response types come from the shared contract in [`../shared/api-contract.d.ts`](../shared/api-contract.d.ts). Environment variables are validated at startup in `src/config/env.ts`.
 
 ## Test
 
