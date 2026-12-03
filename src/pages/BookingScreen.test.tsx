@@ -2,7 +2,7 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, test, vi } from 'vitest';
 import { BookingScreen } from './BookingScreen';
-import { groupSlots } from './schedule';
+import { groupSlots } from '../lib/schedule';
 
 const token = 'a'.repeat(64);
 const first = { id: 'first', startsAt: '2026-12-04T07:00:00.000Z' };
