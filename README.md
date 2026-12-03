@@ -29,4 +29,15 @@ A mobile-friendly appointment booking app for a single barbershop. Customers can
 3. Add cancellation and the owner view. Test booking and cancellation in the browser.
 4. Publish a sample-data demo when ready, then add a live link, two screenshots, and a short explanation of the double-booking test here.
 
-**Status:** Planning only. Setup instructions and the live demo will be added when there is a working app.
+## Run the UI preview
+
+Use Node.js 22.12 or newer.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open the local URL printed by Vite. Run `npm test` for the interface checks and `npm run build` for type checking and the production build.
+
+**Status:** The UI preview uses sample availability in Helsinki time. Confirming a sample appointment only changes the current screen; it does not save a real booking or persist across reloads. The database, customer accounts, and owner tools are not implemented yet.
