@@ -5,10 +5,16 @@ export type Slot = { id: string; time: string };
 export type BookingDay = { id: string; weekday: string; date: string; slots: Slot[] };
 
 const shopDate = new Intl.DateTimeFormat('sv-SE', {
-  timeZone: SHOP_TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit',
+  timeZone: SHOP_TIME_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
 });
 const shopTime = new Intl.DateTimeFormat('en-GB', {
-  timeZone: SHOP_TIME_ZONE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  timeZone: SHOP_TIME_ZONE,
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
 });
 const labelOptions = { timeZone: 'UTC' } as const;
 const shortWeekday = new Intl.DateTimeFormat('en-GB', { ...labelOptions, weekday: 'short' });
@@ -21,7 +27,8 @@ export function labelDate(id: string) {
 
 export function groupSlots(slots: ApiSlot[]): BookingDay[] {
   const days = new Map<string, BookingDay>();
-  const ordered = slots.map((slot) => ({ ...slot, start: new Date(slot.startsAt) }))
+  const ordered = slots
+    .map((slot) => ({ ...slot, start: new Date(slot.startsAt) }))
     .sort((a, b) => a.start.getTime() - b.start.getTime());
   for (const { id, start } of ordered) {
     const dayId = shopDate.format(start);

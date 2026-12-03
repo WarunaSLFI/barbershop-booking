@@ -9,10 +9,17 @@ export function readBooking(): ConfirmedBooking | null {
     const raw = sessionStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
     const value = JSON.parse(raw) as Partial<ConfirmedBooking> | null;
-    if (!value || typeof value.bookingId !== 'string' ||
-      typeof value.cancelToken !== 'string' || !/^[0-9a-f]{64}$/.test(value.cancelToken) ||
-      typeof value.dayId !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value.dayId) ||
-      !Number.isFinite(Date.parse(value.dayId + 'T12:00:00Z')) || typeof value.time !== 'string') return null;
+    if (
+      !value ||
+      typeof value.bookingId !== 'string' ||
+      typeof value.cancelToken !== 'string' ||
+      !/^[0-9a-f]{64}$/.test(value.cancelToken) ||
+      typeof value.dayId !== 'string' ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(value.dayId) ||
+      !Number.isFinite(Date.parse(value.dayId + 'T12:00:00Z')) ||
+      typeof value.time !== 'string'
+    )
+      return null;
     return value as ConfirmedBooking;
   } catch {
     return null;

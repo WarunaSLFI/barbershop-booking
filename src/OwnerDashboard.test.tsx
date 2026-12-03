@@ -13,10 +13,18 @@ test('unlocks using the owner key and moves a booking to a selected available ti
   vi.stubGlobal('fetch', request);
   const old = { id: 'old-slot', startsAt: '2026-12-04T07:00:00Z', bookingId: 'booking' };
   const free = { id: 'free-slot', startsAt: '2026-12-04T08:00:00Z', bookingId: null };
-  request.mockResolvedValueOnce(Response.json({ message: 'Enter the owner access key.' }, { status: 401 }))
+  request
+    .mockResolvedValueOnce(Response.json({ message: 'Enter the owner access key.' }, { status: 401 }))
     .mockResolvedValueOnce(Response.json({ slots: [old, free] }))
     .mockResolvedValueOnce(new Response(null, { status: 204 }))
-    .mockResolvedValueOnce(Response.json({ slots: [{ ...old, bookingId: null }, { ...free, bookingId: old.bookingId }] }));
+    .mockResolvedValueOnce(
+      Response.json({
+        slots: [
+          { ...old, bookingId: null },
+          { ...free, bookingId: old.bookingId },
+        ],
+      }),
+    );
 
   const user = userEvent.setup();
   const key = 'a'.repeat(64);
@@ -33,11 +41,14 @@ test('unlocks using the owner key and moves a booking to a selected available ti
   await user.selectOptions(screen.getByRole('combobox', { name: 'New Helsinki time' }), free.id);
   await user.click(button('Move booking'));
   await screen.findByText('Booking moved. The original slot is open again.');
-  expect(request.mock.calls[2]).toEqual(['/api/owner/bookings/booking/move', expect.objectContaining({
-    method: 'POST',
-    headers: expect.objectContaining({ Authorization: 'Bearer ' + key }),
-    body: JSON.stringify({ fromSlotId: old.id, toSlotId: free.id }),
-  })]);
+  expect(request.mock.calls[2]).toEqual([
+    '/api/owner/bookings/booking/move',
+    expect.objectContaining({
+      method: 'POST',
+      headers: expect.objectContaining({ Authorization: 'Bearer ' + key }),
+      body: JSON.stringify({ fromSlotId: old.id, toSlotId: free.id }),
+    }),
+  ]);
   await user.click(button('Lock dashboard'));
   expect((screen.getByLabelText('Owner access key') as HTMLInputElement).value).toBe('');
   expect(sessionStorage.length).toBe(0);

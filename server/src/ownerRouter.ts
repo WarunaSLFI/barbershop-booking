@@ -1,14 +1,22 @@
 import { timingSafeEqual } from 'node:crypto';
 import { Router } from 'express';
 import type { Pool } from 'pg';
-import { cancelOwnerBooking, closeOwnerSlot, listOwnerSlots, moveOwnerBooking, openOwnerSlot, validWallTime } from './ownerSlots.js';
+import {
+  cancelOwnerBooking,
+  closeOwnerSlot,
+  listOwnerSlots,
+  moveOwnerBooking,
+  openOwnerSlot,
+  validWallTime,
+} from './ownerSlots.js';
 
 const keyPattern = /^[0-9a-f]{64}$/;
 export const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function createOwnerRouter(pool: Pool, ownerKey: string | undefined) {
   const router = Router();
-  if (ownerKey !== undefined && !keyPattern.test(ownerKey)) throw new Error('OWNER_ACCESS_KEY must be 64 lowercase hex characters');
+  if (ownerKey !== undefined && !keyPattern.test(ownerKey))
+    throw new Error('OWNER_ACCESS_KEY must be 64 lowercase hex characters');
   const expected = ownerKey ? Buffer.from(ownerKey, 'hex') : undefined;
 
   router.use((req, res, next) => {
@@ -36,7 +44,9 @@ export function createOwnerRouter(pool: Pool, ownerKey: string | undefined) {
     }
     const result = await openOwnerSlot(pool, date, time);
     if (result.status === 'invalid') {
-      res.status(400).json({ message: 'Choose a valid Helsinki time within the next 14 days. Avoid clock change hours.' });
+      res
+        .status(400)
+        .json({ message: 'Choose a valid Helsinki time within the next 14 days. Avoid clock change hours.' });
     } else if (result.status === 'conflict') {
       res.status(409).json({ message: 'That slot is already open or just passed.' });
     } else {
@@ -57,7 +67,7 @@ export function createOwnerRouter(pool: Pool, ownerKey: string | undefined) {
       res.status(400).json({ message: 'Choose a different available slot.' });
       return;
     }
-    if (!await moveOwnerBooking(pool, req.params.id, fromSlotId, toSlotId)) {
+    if (!(await moveOwnerBooking(pool, req.params.id, fromSlotId, toSlotId))) {
       res.status(409).json({ message: 'The booking or destination changed. Refresh the schedule and try again.' });
       return;
     }
@@ -70,7 +80,7 @@ export function createOwnerRouter(pool: Pool, ownerKey: string | undefined) {
       res.status(400).json({ message: 'Choose a valid booking.' });
       return;
     }
-    if (!await cancelOwnerBooking(pool, req.params.id, slotId)) {
+    if (!(await cancelOwnerBooking(pool, req.params.id, slotId))) {
       res.status(409).json({ message: 'The booking changed or has already started. Refresh the schedule.' });
       return;
     }

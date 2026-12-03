@@ -35,7 +35,8 @@ before(async () => {
 after(async () => {
   const listener = server;
   try {
-    if (listener) await new Promise<void>((resolve, reject) => listener.close((error) => error ? reject(error) : resolve()));
+    if (listener)
+      await new Promise<void>((resolve, reject) => listener.close((error) => (error ? reject(error) : resolve())));
     await pool.end();
     await admin.query('DROP SCHEMA IF EXISTS ' + schema + ' CASCADE');
   } finally {
@@ -48,11 +49,14 @@ beforeEach(async () => {
 });
 
 async function slot(hours: number, open = true) {
-  const { rows } = await pool.query<{ id: string }>(`
+  const { rows } = await pool.query<{ id: string }>(
+    `
     INSERT INTO slots (starts_at, is_open)
     VALUES (date_bin('30 minutes', statement_timestamp(), TIMESTAMPTZ '2000-01-01 00:00:00+00') + make_interval(hours => $1), $2)
     RETURNING id
-  `, [hours, open]);
+  `,
+    [hours, open],
+  );
   return rows[0].id;
 }
 
@@ -74,8 +78,11 @@ test('lists only future, open, unbooked slots', async () => {
   const response = await fetch(api + '/api/slots');
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('cache-control'), 'no-store');
-  const body = await response.json() as { slots: { id: string; startsAt: string }[] };
-  assert.deepEqual(body.slots.map(({ id }) => id), [free]);
+  const body = (await response.json()) as { slots: { id: string; startsAt: string }[] };
+  assert.deepEqual(
+    body.slots.map(({ id }) => id),
+    [free],
+  );
   assert.match(body.slots[0].startsAt, /Z$/);
 });
 
@@ -102,10 +109,13 @@ test('two overlapping requests yield one booking and one conflict', async () => 
     // Prove both requests reached PostgreSQL before letting either create a booking.
     let waiting = 0;
     for (let attempt = 0; attempt < 80 && waiting < 2; attempt++) {
-      const { rows } = await admin.query<{ count: number }>(`
+      const { rows } = await admin.query<{ count: number }>(
+        `
         SELECT count(*)::int AS count FROM pg_stat_activity
         WHERE application_name = $1 AND wait_event_type = 'Lock'
-      `, [schema]);
+      `,
+        [schema],
+      );
       waiting = rows[0].count;
       if (waiting < 2) await pause(30);
     }
@@ -120,10 +130,11 @@ test('two overlapping requests yield one booking and one conflict', async () => 
   });
   assert.deepEqual(responses.map(({ status }) => status).sort(), [201, 409]);
   const conflict = responses.find(({ status }) => status === 409)!;
-  const body = await conflict.json() as { code: string };
+  const body = (await conflict.json()) as { code: string };
   assert.equal(body.code, 'SLOT_UNAVAILABLE');
   const { rows } = await pool.query<{ count: number }>(
-    'SELECT count(*)::int AS count FROM bookings WHERE slot_id = $1 AND cancelled_at IS NULL', [id],
+    'SELECT count(*)::int AS count FROM bookings WHERE slot_id = $1 AND cancelled_at IS NULL',
+    [id],
   );
   assert.equal(rows[0].count, 1);
 });
@@ -140,7 +151,8 @@ test('a cancelled booking can remain in history without blocking a new booking',
   await pool.query('UPDATE bookings SET cancelled_at = clock_timestamp() WHERE slot_id = $1', [id]);
   assert.equal((await reserve(id)).status, 201);
   const { rows } = await pool.query<{ total: number; active: number }>(
-    'SELECT count(*)::int AS total, count(*) FILTER (WHERE cancelled_at IS NULL)::int AS active FROM bookings WHERE slot_id = $1', [id],
+    'SELECT count(*)::int AS total, count(*) FILTER (WHERE cancelled_at IS NULL)::int AS active FROM bookings WHERE slot_id = $1',
+    [id],
   );
   assert.deepEqual(rows[0], { total: 2, active: 1 });
 });
@@ -166,17 +178,22 @@ test('releases the slot, preserves history, and makes cancellation retries safe'
   const id = await slot(2);
   const old = await receipt(id);
   const { rows: before } = await pool.query<{ cancellation_token_hash: string }>(
-    'SELECT cancellation_token_hash FROM bookings WHERE id = $1', [old.booking.id],
+    'SELECT cancellation_token_hash FROM bookings WHERE id = $1',
+    [old.booking.id],
   );
   assert.match(old.cancelToken, /^[0-9a-f]{64}$/);
   assert.notEqual(before[0].cancellation_token_hash, old.cancelToken);
   assert.equal((await cancel(old.booking.id, old.cancelToken)).status, 204);
-  const schedule = await (await fetch(api + '/api/slots')).json() as { slots: { id: string }[] };
-  assert.deepEqual(schedule.slots.map(({ id }) => id), [id]);
+  const schedule = (await (await fetch(api + '/api/slots')).json()) as { slots: { id: string }[] };
+  assert.deepEqual(
+    schedule.slots.map(({ id }) => id),
+    [id],
+  );
   const next = await receipt(id);
   assert.equal((await cancel(old.booking.id, old.cancelToken)).status, 204);
   const { rows } = await pool.query<{ id: string; cancelled_at: Date | null }>(
-    'SELECT id, cancelled_at FROM bookings WHERE slot_id = $1', [id],
+    'SELECT id, cancelled_at FROM bookings WHERE slot_id = $1',
+    [id],
   );
   assert.equal(rows.length, 2);
   assert.ok(rows.find((row) => row.id === old.booking.id)?.cancelled_at);
@@ -198,10 +215,13 @@ test('refuses cancellation without the matching credential', async () => {
 test('cannot cancel after the appointment has started', async () => {
   const id = await slot(2);
   const original = await receipt(id);
-  await pool.query(`
+  await pool.query(
+    `
     UPDATE slots SET starts_at = date_bin('30 minutes', statement_timestamp(), TIMESTAMPTZ '2000-01-01 00:00:00+00')
       - interval '1 hour' WHERE id = $1
-  `, [id]);
+  `,
+    [id],
+  );
   assert.equal((await cancel(original.booking.id, original.cancelToken)).status, 404);
   const { rows } = await pool.query('SELECT cancelled_at FROM bookings WHERE id = $1', [original.booking.id]);
   assert.equal(rows[0].cancelled_at, null);
@@ -225,15 +245,21 @@ test('protects owner reads and writes with the owner key', async () => {
 
 test('opens, closes and reopens a Helsinki slot and rejects invalid input', async () => {
   const date = new Intl.DateTimeFormat('sv-SE', {
-    timeZone: 'Europe/Helsinki', year: 'numeric', month: '2-digit', day: '2-digit',
+    timeZone: 'Europe/Helsinki',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
   }).format(new Date(Date.now() + 2 * 86_400_000));
   assert.equal((await owner('/slots', 'POST', { date, time: '09:15' })).status, 400);
   assert.equal((await owner('/slots', 'POST', { date: '2026-02-31', time: '09:30' })).status, 400);
   const response = await owner('/slots', 'POST', { date, time: '09:30' });
   assert.equal(response.status, 201);
-  const { slot: created } = await response.json() as { slot: { id: string; startsAt: string } };
+  const { slot: created } = (await response.json()) as { slot: { id: string; startsAt: string } };
   const time = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Europe/Helsinki', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    timeZone: 'Europe/Helsinki',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
   }).format(new Date(created.startsAt));
   assert.equal(time, '09:30');
   assert.equal((await owner('/slots', 'POST', { date, time: '09:30' })).status, 409);
@@ -241,21 +267,24 @@ test('opens, closes and reopens a Helsinki slot and rejects invalid input', asyn
   assert.equal((await reserve(created.id)).status, 409);
   const reopened = await owner('/slots', 'POST', { date, time: '09:30' });
   assert.equal(reopened.status, 201);
-  assert.equal((await reopened.json() as { slot: { id: string } }).slot.id, created.id);
+  assert.equal(((await reopened.json()) as { slot: { id: string } }).slot.id, created.id);
 });
 
 test('does not close a booked slot, and cancellation releases it with history intact', async () => {
   const id = await slot(2);
   const first = await receipt(id);
-  const ownerSchedule = await (await owner('/slots')).json() as { slots: { id: string; bookingId: string }[] };
-  assert.deepEqual(ownerSchedule.slots.map(({ id, bookingId }) => ({ id, bookingId })), [{ id, bookingId: first.booking.id }]);
+  const ownerSchedule = (await (await owner('/slots')).json()) as { slots: { id: string; bookingId: string }[] };
+  assert.deepEqual(
+    ownerSchedule.slots.map(({ id, bookingId }) => ({ id, bookingId })),
+    [{ id, bookingId: first.booking.id }],
+  );
   assert.equal((await owner('/slots/' + id, 'DELETE')).status, 409);
   assert.equal((await owner('/bookings/' + first.booking.id + '/cancel', 'POST', { slotId: id })).status, 204);
   const receiptStatus = await fetch(api + '/api/bookings/' + first.booking.id, {
     headers: { authorization: 'Bearer ' + first.cancelToken },
   });
   assert.equal(receiptStatus.status, 200);
-  assert.equal((await receiptStatus.json() as { booking: { cancelled: boolean } }).booking.cancelled, true);
+  assert.equal(((await receiptStatus.json()) as { booking: { cancelled: boolean } }).booking.cancelled, true);
   assert.equal((await reserve(id)).status, 201);
 });
 
@@ -278,8 +307,13 @@ test('moves a booking only to a free slot, retains its credential and records th
   const status = await fetch(statusPath, { headers: { authorization: 'Bearer ' + first.cancelToken } });
   assert.equal(status.status, 200);
   const { rows } = await pool.query<{ starts_at: Date }>('SELECT starts_at FROM slots WHERE id = $1', [free]);
-  assert.equal((await status.json() as { booking: { startsAt: string } }).booking.startsAt, rows[0].starts_at.toISOString());
-  const history = await pool.query('SELECT from_slot_id, to_slot_id FROM booking_moves WHERE booking_id = $1', [first.booking.id]);
+  assert.equal(
+    ((await status.json()) as { booking: { startsAt: string } }).booking.startsAt,
+    rows[0].starts_at.toISOString(),
+  );
+  const history = await pool.query('SELECT from_slot_id, to_slot_id FROM booking_moves WHERE booking_id = $1', [
+    first.booking.id,
+  ]);
   assert.deepEqual(history.rows, [{ from_slot_id: original, to_slot_id: free }]);
   assert.equal((await cancel(first.booking.id, first.cancelToken)).status, 204);
 });
@@ -294,7 +328,8 @@ test('a concurrent owner move and customer reservation cannot both take the same
   ]);
   assert.ok((move.status === 204 && booking.status === 409) || (move.status === 409 && booking.status === 201));
   const result = await pool.query<{ count: number }>(
-    'SELECT count(*)::int AS count FROM bookings WHERE slot_id = $1 AND cancelled_at IS NULL', [target],
+    'SELECT count(*)::int AS count FROM bookings WHERE slot_id = $1 AND cancelled_at IS NULL',
+    [target],
   );
   assert.equal(result.rows[0].count, 1);
 });
