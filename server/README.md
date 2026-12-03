@@ -1,6 +1,6 @@
 # Booking API
 
-This local preview uses Node.js, TypeScript, Express, and PostgreSQL. It provides availability and booking creation. The UI is not connected yet. There are no customer accounts, owner routes, or cancellation endpoint. Keep this preview local until those controls are in place.
+This local preview uses Node.js, TypeScript, Express, and PostgreSQL. It provides availability and booking creation. The Vite development server proxies the booking screen’s requests to this API on port 3001. There are no customer accounts, owner routes, or cancellation endpoint. Keep this preview local until those controls are in place.
 
 ## Run locally
 

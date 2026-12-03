@@ -29,15 +29,17 @@ A mobile-friendly appointment booking app for a single barbershop. Customers can
 3. Add cancellation and the owner view. Test booking and cancellation in the browser.
 4. Publish a sample-data demo when ready, then add a live link, two screenshots, and a short explanation of the double-booking test here.
 
-## Run the UI preview
+## Run the booking preview
 
-Use Node.js 22.12 or newer.
+Use Node.js 22.12 or newer and PostgreSQL 17 or newer. Follow the [API setup](server/README.md#run-locally) to migrate and seed a disposable local database and start the API on port 3001. From the repository root, run:
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. Run `npm test` for the interface checks and `npm run build` for type checking and the production build.
+Open the local URL printed by Vite. Its dev proxy sends `/api` requests to the local API. Keep both servers running. The production build does not provide that proxy or configure hosting.
 
-**Status:** The UI preview uses sample availability in Helsinki time. Confirming a sample appointment only changes the current screen; it does not save a real booking or persist across reloads. The database, customer accounts, and owner tools are not implemented yet.
+Run `npm test` for the interface checks and `npm run build` for type checking and the production build. To run the PostgreSQL integration tests, see the [API instructions](server/README.md).
+
+**Status:** The preview loads available times from PostgreSQL and saves bookings. Reloading the schedule does not bring back booked slots. This is a local preview only: cancellation, accounts, owner tools, and deployment are not implemented yet.
