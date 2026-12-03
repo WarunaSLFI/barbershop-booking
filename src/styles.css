@@ -18,7 +18,7 @@ button:focus-visible { outline: 3px solid #498859; outline-offset: 3px; }
 .masthead, .identity, .pill, .section-lead { display: flex; align-items: center; }
 .masthead { justify-content: space-between; gap: 12px; margin-bottom: 20px; }
 .identity { gap: 10px; font-size: .96rem; font-weight: 900; }
-.monogram { display: grid; place-items: center; width: 36px; height: 36px; flex: 0 0 36px; color: var(--accent); background: var(--dark); border-radius: 12px; }
+.monogram { display: grid; place-items: center; width: 36px; height: 36px; flex: 0 0 36px; color: var(--accent); background: var(--dark); border-radius: 50%; font-size: 1.65rem; line-height: 1; }
 .pill { gap: 7px; color: #3e5544; font-weight: 700; font-size: .78rem; white-space: nowrap; }
 .pill span { width: 8px; height: 8px; border-radius: 50%; background: #528448; }
 .hero {
