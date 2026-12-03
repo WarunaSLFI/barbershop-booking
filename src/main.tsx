@@ -7,6 +7,8 @@ import { BookingScreen } from './BookingScreen';
 import { OwnerDashboard } from './OwnerDashboard';
 import './styles.css';
 
+const hostedDemo = import.meta.env.MODE === 'hosted-demo';
+
 createRoot(document.getElementById('root')!).render(
-  <StrictMode>{location.pathname.replace(/\/$/, '') === '/owner' ? <OwnerDashboard /> : <BookingScreen />}</StrictMode>,
+  <StrictMode>{!hostedDemo && location.pathname.replace(/\/$/, '') === '/owner' ? <OwnerDashboard /> : <BookingScreen hostedDemo={hostedDemo} />}</StrictMode>,
 );

@@ -4,11 +4,27 @@ on:
   pull_request:
     paths:
       - 'server/**'
+      - 'src/**'
+      - 'scripts/check-hosted-demo.mjs'
+      - 'Dockerfile'
+      - '.dockerignore'
+      - 'index.html'
+      - 'package*.json'
+      - 'tsconfig.json'
+      - 'vite.config.ts'
       - '.github/workflows/api-ci.yml'
   push:
     branches: [main]
     paths:
       - 'server/**'
+      - 'src/**'
+      - 'scripts/check-hosted-demo.mjs'
+      - 'Dockerfile'
+      - '.dockerignore'
+      - 'index.html'
+      - 'package*.json'
+      - 'tsconfig.json'
+      - 'vite.config.ts'
       - '.github/workflows/api-ci.yml'
 
 permissions:
@@ -43,3 +59,30 @@ jobs:
           cache-dependency-path: server/package-lock.json
       - run: npm ci
       - run: npm test
+
+  hosted-demo:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: barbershop_booking
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d barbershop_booking"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t barbershop-hosted-demo .
+      - name: Run hosted image and verify booking flow
+        run: |
+          docker run --detach --name booking-demo --network host \
+            -e DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/barbershop_booking \
+            barbershop-hosted-demo
+          curl --silent --show-error --fail --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:3001/health
+          node scripts/check-hosted-demo.mjs
+      - if: failure()
+        run: docker logs booking-demo

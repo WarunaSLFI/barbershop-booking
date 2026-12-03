@@ -1,10 +1,10 @@
 import { readFile } from 'node:fs/promises';
-import { Pool } from 'pg';
+import { Pool, type PoolConfig } from 'pg';
 
 const migrations = ['001_booking', '002_booking_cancellation', '003_booking_moves'];
 
-export function makePool(connectionString: string) {
-  return new Pool({ connectionString, connectionTimeoutMillis: 5_000 });
+export function makePool(connectionString: string, limits?: Pick<PoolConfig, 'max' | 'idleTimeoutMillis'>) {
+  return new Pool({ connectionString, connectionTimeoutMillis: 5_000, ...limits });
 }
 
 export async function migrate(pool: Pool): Promise<void> {
