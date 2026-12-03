@@ -23,26 +23,20 @@ A mobile-friendly appointment booking app for a single barbershop. Customers can
 
 ```mermaid
 flowchart TB
-  subgraph Client["React client (src/)"]
+  subgraph Client["React client · src/"]
     direction LR
-    Pages["pages/ + components/<br/>screens and UI"] --> Hooks["hooks/<br/>screen state"]
-    Hooks --> ClientApi["api/<br/>fetch + response checks"]
+    Pages["pages/ + components/<br/>screens and UI"] --> Hooks["hooks/<br/>screen state"] --> ClientApi["api/<br/>fetch + response checks"]
   end
 
-  Contract[["shared/api-contract.d.ts<br/>request, response and error types"]]
-
-  subgraph Server["Express API (server/src/)"]
+  subgraph Server["Express API · server/src/"]
     direction LR
-    Routes["routes/ + middleware/<br/>HTTP, Zod validation, owner key"] --> Services["services/<br/>booking rules, transactions"]
-    Services --> Repos["repositories/<br/>SQL only"]
+    Routes["routes/ + middleware/<br/>HTTP, Zod, owner key"] --> Services["services/<br/>rules, transactions"] --> Repos["repositories/<br/>SQL only"]
   end
 
   DB[("PostgreSQL<br/>row locks + partial unique index")]
 
-  ClientApi -- "JSON over /api" --> Routes
-  Repos --> DB
-  Contract -.-> ClientApi
-  Contract -.-> Routes
+  Client -- "JSON over /api, typed by shared/api-contract.d.ts" --> Server
+  Server --> DB
 ```
 
 Each layer has one job:
