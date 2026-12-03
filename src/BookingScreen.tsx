@@ -125,7 +125,8 @@ export function BookingScreen({ hostedDemo = false }: { hostedDemo?: boolean } =
     <main className="shell">
       <header className="masthead">
         <div className="identity"><span className="monogram" aria-hidden="true">B</span> Barbershop Booking</div>
-        {import.meta.env.MODE !== 'hosted-demo' && <a className="view-link" href="/owner">Owner view</a>}
+        {hostedDemo ? <a className="view-link" href="/owner-demo">Try as owner</a>
+          : <a className="view-link" href="/owner">Owner view</a>}
       </header>
 
       <section className="hero" aria-labelledby="page-title">

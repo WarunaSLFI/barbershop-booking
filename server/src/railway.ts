@@ -75,7 +75,9 @@ app.get('/api/slots', async (_req, res, next) => {
   }
 });
 app.use(createApp(pool));
-app.use(express.static(fileURLToPath(new URL('../../public/', import.meta.url))));
+const publicDir = new URL('../../public/', import.meta.url);
+app.get('/owner-demo', (_req, res) => res.sendFile(fileURLToPath(new URL('index.html', publicDir))));
+app.use(express.static(fileURLToPath(publicDir)));
 
 const server = app.listen(port, '0.0.0.0', () => console.log('Booking demo listening on port ' + port));
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
