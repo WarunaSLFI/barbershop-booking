@@ -7,7 +7,7 @@ type Availability =
   | { status: 'loading' | 'failed' }
   | { status: 'ready'; slots: ApiSlot[] };
 
-export function BookingScreen() {
+export function BookingScreen({ hostedDemo = false }: { hostedDemo?: boolean } = {}) {
   const [availability, setAvailability] = useState<Availability>({ status: 'loading' });
   const [refresh, setRefresh] = useState(0);
   const [dayId, setDayId] = useState('');
@@ -125,7 +125,7 @@ export function BookingScreen() {
     <main className="shell">
       <header className="masthead">
         <div className="identity"><span className="monogram" aria-hidden="true">B</span> Barbershop Booking</div>
-        <a className="view-link" href="/owner">Owner view</a>
+        {import.meta.env.MODE !== 'hosted-demo' && <a className="view-link" href="/owner">Owner view</a>}
       </header>
 
       <section className="hero" aria-labelledby="page-title">
@@ -134,6 +134,7 @@ export function BookingScreen() {
         <p className="hero-copy">Pick a day and find a time that works for you.</p>
       </section>
 
+      {hostedDemo && <p className="booking-notice">Portfolio demo only. All times are sample slots; no real appointments are made.</p>}
       <div className="booking-layout">
         <section className="panel availability" aria-labelledby="times-title">
           <div className="section-lead">
