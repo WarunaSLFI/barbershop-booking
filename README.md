@@ -2,7 +2,9 @@
 
 A mobile-friendly appointment booking app for a single barbershop. Customers can book or cancel a 30-minute haircut. The owner can manage availability, move bookings to free slots, and cancel bookings.
 
-**[Try the live demo](https://waruna-barbershop-demo.peppy-bean-5301.chatgpt.site/)** · No signup. Try booking and cancelling with sample data. The demo keeps changes in your browser tab and does not use a shared database or expose the owner dashboard.
+**[Try the Railway demo](https://barbershop-booking-production-3d5d07fc.up.railway.app/)** · Book and cancel sample appointments without signing up. Bookings are saved in PostgreSQL. Railway sleeps when idle, so the first load may take a few seconds. The owner dashboard is available locally only.
+
+**[Open the quick preview](https://waruna-barbershop-demo.peppy-bean-5301.chatgpt.site/)** · Try the same basic flow with sample data stored only in your browser tab.
 
 ## Screenshots
 
@@ -18,6 +20,8 @@ The TypeScript API locks the slot in a PostgreSQL transaction before checking av
 The [integration test](server/test/booking.integration.test.ts) sends two requests for the same slot and verifies both are waiting on the database lock before releasing it. One returns `201 Created`, the other returns `409 Conflict`, and exactly one active booking remains.
 
 **Stack:** React, TypeScript, Vite, Express, and PostgreSQL. Appointments are displayed in Helsinki time.
+
+See the [Railway deployment guide](docs/railway.md) for the hosted setup.
 
 ## Run locally
 
