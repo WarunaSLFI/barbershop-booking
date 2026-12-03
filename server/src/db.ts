@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { Pool } from 'pg';
 
-const migrations = ['001_booking', '002_booking_cancellation'];
+const migrations = ['001_booking', '002_booking_cancellation', '003_booking_moves'];
 
 export function makePool(connectionString: string) {
   return new Pool({ connectionString, connectionTimeoutMillis: 5_000 });

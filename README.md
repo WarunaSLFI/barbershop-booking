@@ -42,4 +42,8 @@ Open the local URL printed by Vite. Its dev proxy sends `/api` requests to the l
 
 Run `npm test` for the interface checks and `npm run build` for type checking and the production build. To run the PostgreSQL integration tests, see the [API instructions](server/README.md).
 
-**Status:** The local preview loads times from PostgreSQL and saves bookings. The current browser tab remembers its confirmation across reloads. Cancelling an upcoming booking releases the time, but the original booking stays in the database. Closing the tab ends access to the local confirmation; accounts, owner tools, and deployment are not implemented yet.
+**Status:** The local preview loads times from PostgreSQL and saves bookings. The current browser tab remembers its confirmation across reloads. Cancelling an upcoming booking releases the time, but the original booking stays in the database. Closing the tab ends access to the local confirmation; customer accounts and deployment are not implemented yet.
+
+### Owner dashboard
+
+Enable owner access using the [local API instructions](server/README.md#owner-preview) and open **Owner view** from the app. Add or close unbooked slots, see upcoming bookings, move a booking to a free time, or cancel it and release the time. The customer’s original tab shows an owner change after reloading. The preview does not email or text customers.

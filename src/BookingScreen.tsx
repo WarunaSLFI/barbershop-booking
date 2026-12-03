@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { BookingNotCancellable, cancelBooking, fetchSlots, saveBooking, SlotUnavailable } from './bookingApi';
+import { BookingNotCancellable, cancelBooking, fetchBookingStatus, fetchSlots, saveBooking, SlotUnavailable } from './bookingApi';
 import { readBooking, rememberBooking, type ConfirmedBooking } from './bookingSession';
 import { groupSlots, labelDate, type ApiSlot } from './schedule';
 
@@ -13,6 +13,7 @@ export function BookingScreen() {
   const [dayId, setDayId] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState(readBooking);
+  const [checking, setChecking] = useState(() => Boolean(confirmed));
   const [action, setAction] = useState<'booking' | 'cancelling' | null>(null);
   const [askCancel, setAskCancel] = useState(false);
   const [cancelled, setCancelled] = useState(false);
@@ -27,6 +28,32 @@ export function BookingScreen() {
     );
     return () => controller.abort();
   }, [refresh]);
+
+  useEffect(() => {
+    const saved = readBooking();
+    if (!saved) return;
+    const controller = new AbortController();
+    fetchBookingStatus(saved, controller.signal).then(({ startsAt, cancelled }) => {
+      if (controller.signal.aborted) return;
+      if (cancelled) {
+        setConfirmed(null);
+        rememberBooking(null);
+        setCancelled(true);
+        setAvailability({ status: 'loading' });
+        setRefresh((value) => value + 1);
+      } else {
+        const day = groupSlots([{ id: saved.bookingId, startsAt }])[0];
+        const latest = { ...saved, dayId: day.id, time: day.slots[0].time };
+        setConfirmed(latest);
+        rememberBooking(latest);
+      }
+    }).catch(() => {
+      if (!controller.signal.aborted) setNotice('Could not check for changes. Reload to try again.');
+    }).finally(() => {
+      if (!controller.signal.aborted) setChecking(false);
+    });
+    return () => controller.abort();
+  }, []);
 
   const days = availability.status === 'ready' ? groupSlots(availability.slots) : [];
   const day = days.find((item) => item.id === dayId) ?? days[0];
@@ -98,7 +125,7 @@ export function BookingScreen() {
     <main className="shell">
       <header className="masthead">
         <div className="identity"><span className="monogram" aria-hidden="true">B</span> Barbershop Booking</div>
-        <span className="pill"><span aria-hidden="true" /> Local preview</span>
+        <a className="view-link" href="/owner">Owner view</a>
       </header>
 
       <section className="hero" aria-labelledby="page-title">
@@ -148,7 +175,7 @@ export function BookingScreen() {
           <p className="eyebrow">30 MIN / HAIRCUT</p>
           <h2 id="summary-title">Your appointment</h2>
           <div className="selection" aria-live="polite">
-            {confirmed ? <><strong>Booking confirmed</strong><span>{labelDate(confirmed.dayId)} at {confirmed.time}</span></>
+            {checking ? <span>Checking your booking…</span> : confirmed ? <><strong>Booking confirmed</strong><span>{labelDate(confirmed.dayId)} at {confirmed.time}</span></>
               : day && slot ? <><strong>{labelDate(day.id)}</strong><span>{slot.time} · Helsinki time</span></>
                 : <span>Pick an available time to continue.</span>}
           </div>
@@ -164,7 +191,7 @@ export function BookingScreen() {
                 onClick={() => { setAskCancel(false); setNotice(''); }}>Keep booking</button>
             </div>
           ) : (
-            <button type="button" className="secondary" onClick={() => setAskCancel(true)}>Cancel booking</button>
+            <button type="button" className="secondary" disabled={checking} onClick={() => setAskCancel(true)}>Cancel booking</button>
           ) : (
             <button type="button" className="primary" disabled={!slot || action !== null} onClick={confirmBooking}>
               {action === 'booking' ? 'Saving booking…' : 'Confirm booking'}

@@ -42,7 +42,8 @@ test('saves the chosen slot once and restores its confirmation on reload', async
   let resolveSave!: (response: Response) => void;
   request.mockResolvedValueOnce(Response.json({ slots: [first, second] }))
     .mockReturnValueOnce(new Promise((resolve) => { resolveSave = resolve; }))
-    .mockResolvedValueOnce(Response.json({ slots: [second] }));
+    .mockResolvedValueOnce(Response.json({ slots: [second] }))
+    .mockResolvedValueOnce(Response.json({ booking: { startsAt: second.startsAt, cancelled: false } }));
   const view = render(<BookingScreen />);
   expect(button('Confirm booking').disabled).toBe(true);
   await user.click(await screen.findByRole('button', { name: '09:00' }));
@@ -58,6 +59,7 @@ test('saves the chosen slot once and restores its confirmation on reload', async
   view.unmount();
   render(<BookingScreen />);
   await screen.findByText('Booking confirmed');
+  await screen.findByText(/at 09:30/);
   await screen.findByRole('button', { name: '09:30' });
   expect(screen.queryByRole('button', { name: '09:00' })).toBeNull();
 });
@@ -139,5 +141,18 @@ test('asks before cancelling and refreshes the schedule after confirmation', asy
     method: 'POST', headers: { Authorization: 'Bearer ' + token },
   }]);
   expect(request.mock.calls[3]).toEqual(request.mock.calls[2]);
+  expect(sessionStorage.getItem('barbershop.local-booking')).toBeNull();
+});
+
+test('shows an owner cancellation on reload and refreshes the schedule', async () => {
+  sessionStorage.setItem('barbershop.local-booking', JSON.stringify({
+    bookingId: 'old', cancelToken: token, dayId: '2026-12-04', time: '09:00',
+  }));
+  mockFetch().mockResolvedValueOnce(Response.json({ slots: [first] }))
+    .mockResolvedValueOnce(Response.json({ booking: { startsAt: first.startsAt, cancelled: true } }))
+    .mockResolvedValueOnce(Response.json({ slots: [first] }));
+  render(<BookingScreen />);
+  await screen.findByText('Booking cancelled.');
+  expect((await screen.findByRole('button', { name: '09:00' }) as HTMLButtonElement).disabled).toBe(false);
   expect(sessionStorage.getItem('barbershop.local-booking')).toBeNull();
 });

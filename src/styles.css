@@ -88,3 +88,35 @@ legend { padding: 0; margin: 0 0 9px; font-weight: 900; font-size: .9rem; }
 .booking-success { font-weight: 900; color: #35553c; }
 .primary.danger:not(:disabled) { background: #842e20; }
 .primary.danger:hover:not(:disabled) { background: #692418; }
+
+.view-link { color: #35553c; font-weight: 900; font-size: .85rem; white-space: nowrap; text-underline-offset: .2em; }
+.view-link:focus-visible, .owner-auth input:focus-visible, .owner-layout input:focus-visible,
+.owner-layout select:focus-visible { outline: 3px solid #498859; outline-offset: 3px; }
+.owner-layout { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(244px, 1fr); align-items: start; gap: 20px; }
+.owner-auth { max-width: 470px; }
+.owner-auth label, .owner-layout label { display: grid; gap: 5px; margin: 14px 0 0; font-weight: 900; font-size: .9rem; }
+.owner-add label[for="owner-new-time"] { margin-bottom: 5px; }
+.owner-auth input, .owner-layout input, .owner-layout select {
+  width: 100%; min-width: 0; min-height: 44px; padding: 7px 9px; color: var(--dark);
+  background: var(--surface); border: 1px solid #aeb8a9; border-radius: 9px; font: inherit; font-weight: 400;
+}
+.owner-filters, .owner-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.owner-list { list-style: none; padding: 0; margin: 9px 0 0; }
+.owner-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; padding: 12px 0; border-top: 1px solid var(--line); }
+.owner-status { display: block; margin-top: 4px; color: var(--muted); font-size: .86rem; }
+.mini-action {
+  min-height: 44px; padding: 6px 9px; color: var(--dark); border: 1px solid #aeb8a9; border-radius: 9px;
+  background: transparent; font-size: .85rem; font-weight: 900;
+}
+.mini-action[aria-pressed='true'], .mini-action.accent, .mini-action:hover:not(:disabled) { background: #e4efd7; }
+.mini-action:disabled { opacity: .58; }
+.owner-edit { flex-basis: 100%; padding: 10px 12px; background: #f1f3eb; border-radius: 10px; }
+.owner-edit label { margin: 0 0 8px; }
+.owner-edit p { margin: 0 0 8px; }
+.owner-message { margin: 0 0 12px; padding: 10px 13px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
+@media (max-width: 760px) {
+  .owner-layout { grid-template-columns: 1fr; gap: 14px; }
+  .owner-add { grid-row: 1; }
+  .owner-row > div:first-child { flex-basis: 100%; }
+  .view-link { font-size: .75rem; }
+}

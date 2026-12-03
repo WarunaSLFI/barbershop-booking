@@ -1,10 +1,9 @@
 import express, { type ErrorRequestHandler } from 'express';
 import type { Pool } from 'pg';
-import { bookSlot, cancelBooking, listAvailableSlots } from './bookings.js';
+import { bookSlot, cancelBooking, listAvailableSlots, readBookingStatus } from './bookings.js';
+import { createOwnerRouter, uuid } from './ownerRouter.js';
 
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-export function createApp(pool: Pool) {
+export function createApp(pool: Pool, ownerKey?: string) {
   const app = express();
   app.disable('x-powered-by');
   app.use('/api', (_req, res, next) => {
@@ -12,6 +11,7 @@ export function createApp(pool: Pool) {
     next();
   });
   app.use(express.json({ limit: '2kb' }));
+  app.use('/api/owner', createOwnerRouter(pool, ownerKey));
 
   app.get('/api/slots', async (_req, res) => {
     res.json({ slots: await listAvailableSlots(pool) });
@@ -33,6 +33,16 @@ export function createApp(pool: Pool) {
       return;
     }
     res.status(201).json({ booking: result.booking, cancelToken: result.cancelToken });
+  });
+
+  app.get('/api/bookings/:id', async (req, res) => {
+    const token = /^Bearer ([0-9a-f]{64})$/.exec(req.get('Authorization') ?? '')?.[1];
+    const booking = token && uuid.test(req.params.id) ? await readBookingStatus(pool, req.params.id, token) : null;
+    if (!booking) {
+      res.status(404).json({ message: 'Booking not found.' });
+      return;
+    }
+    res.json({ booking });
   });
 
   app.post('/api/bookings/:id/cancel', async (req, res) => {
