@@ -22,9 +22,9 @@ A mobile-friendly appointment booking app for a single barbershop. Customers can
 ## Architecture
 
 ```mermaid
-flowchart LR
+flowchart TB
   subgraph Client["React client (src/)"]
-    direction TB
+    direction LR
     Pages["pages/ + components/<br/>screens and UI"] --> Hooks["hooks/<br/>screen state"]
     Hooks --> ClientApi["api/<br/>fetch + response checks"]
   end
@@ -32,7 +32,7 @@ flowchart LR
   Contract[["shared/api-contract.d.ts<br/>request, response and error types"]]
 
   subgraph Server["Express API (server/src/)"]
-    direction TB
+    direction LR
     Routes["routes/ + middleware/<br/>HTTP, Zod validation, owner key"] --> Services["services/<br/>booking rules, transactions"]
     Services --> Repos["repositories/<br/>SQL only"]
   end
