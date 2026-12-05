@@ -49,11 +49,10 @@ export function SlotPicker({ status, days, day, selectedId, locked, onRetry, onC
                   key={item.id}
                   type="button"
                   aria-pressed={day.id === item.id}
-                  aria-label={labelDate(item.id)}
+                  title={labelDate(item.id)}
                   onClick={() => onChooseDay(item.id)}
                 >
-                  <span>{item.weekday}</span>
-                  <strong>{item.date}</strong>
+                  <span>{item.weekday}</span> <strong>{item.date}</strong>
                 </button>
               ))}
             </div>

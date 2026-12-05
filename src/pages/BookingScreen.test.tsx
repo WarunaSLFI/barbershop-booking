@@ -123,7 +123,7 @@ test('clears the selection when switching dates', async () => {
   render(<BookingScreen />);
   await user.click(await screen.findByRole('button', { name: '09:00' }));
   expect(button('Confirm booking').disabled).toBe(false);
-  await user.click(button('Saturday 5 December'));
+  await user.click(button('Sat 5 Dec'));
   expect(button('Confirm booking').disabled).toBe(true);
 });
 
