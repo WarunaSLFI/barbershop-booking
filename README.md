@@ -2,6 +2,7 @@
 
 [![UI checks](https://github.com/WarunaSLFI/barbershop-booking/actions/workflows/ci.yml/badge.svg)](https://github.com/WarunaSLFI/barbershop-booking/actions/workflows/ci.yml)
 [![Booking API checks](https://github.com/WarunaSLFI/barbershop-booking/actions/workflows/api-ci.yml/badge.svg)](https://github.com/WarunaSLFI/barbershop-booking/actions/workflows/api-ci.yml)
+[![End-to-end checks](https://github.com/WarunaSLFI/barbershop-booking/actions/workflows/e2e.yml/badge.svg)](https://github.com/WarunaSLFI/barbershop-booking/actions/workflows/e2e.yml)
 
 A mobile-friendly appointment booking app for a single barbershop. Customers can book or cancel a 30-minute haircut. The owner can manage availability, move bookings to free slots, and cancel bookings. Two customers can never get the same slot, even if they book at exactly the same moment.
 
@@ -10,7 +11,7 @@ A mobile-friendly appointment booking app for a single barbershop. Customers can
 - **Customer:** Pick a time, book a sample appointment, and cancel it. This flow uses the Railway demo’s PostgreSQL database.
 - **Try as owner:** Open the sample dashboard from the demo. Try adding or closing a slot, moving a booking, or cancelling one. Changes stay on the page and never affect the customer demo or its database. The live owner API stays disabled; see the local setup below for the database-backed owner dashboard.
 
-**Stack:** React 19, TypeScript, Vite, Express 5, PostgreSQL, Zod. Tested with Vitest and `node:test` integration tests against a real database. Deployed on Railway with Docker.
+**Stack:** React 19, TypeScript, Vite, Express 5, PostgreSQL, Zod. Tested with Vitest, `node:test` integration tests against a real database, and Playwright end-to-end tests with axe accessibility checks. Deployed on Railway with Docker.
 
 ## Screenshots
 
@@ -119,6 +120,7 @@ server/
     railway.ts       hosted demo entry point
   db/migrations/     versioned SQL migrations
   test/              PostgreSQL integration tests
+e2e/                 Playwright end-to-end and accessibility tests
 ```
 
 ## Run locally
@@ -144,7 +146,28 @@ Open the URL Vite prints. Keep both servers running: Vite forwards `/api` calls 
 | `npm test`              | Client tests (Vitest + Testing Library)                                   |
 | `npm run build`         | Type check and production build                                           |
 | `cd server && npm test` | API integration tests against PostgreSQL ([setup](server/README.md#test)) |
+| `cd e2e && npm test`    | Browser tests and accessibility checks ([below](#end-to-end-tests))       |
 
 GitHub Actions runs all of these on every pull request, builds the Docker image and runs a smoke test against it.
+
+## End-to-end tests
+
+Playwright drives the hosted demo build (the same Vite build and Express entry point as the Docker image) against a real PostgreSQL database, on a desktop and a mobile viewport.
+
+| Test                 | What it proves                                                                                               |
+| -------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Book, reload, cancel | A booking survives a reload and the time opens up again after cancelling                                     |
+| Two customers race   | Two browsers confirm the same time at once: exactly one wins, the other gets a clear message and fresh times |
+| Owner demo           | The sample dashboard works and the live owner API stays switched off                                         |
+| Accessibility (axe)  | No serious WCAG 2.1 AA problems on the booking page, the selected state or the owner demo                    |
+| Keyboard only        | The whole booking flow works without a mouse                                                                 |
+
+The axe checks already caught one real problem: the date buttons were announced differently from what they show, which breaks voice control. That is fixed.
+
+```sh
+createdb barbershop_booking                   # the demo only runs on a database with this name
+cd e2e && npm ci && npx playwright install chromium
+npm test                                      # builds the demo and starts it on port 3101
+```
 
 See the [Railway deployment guide](docs/railway.md) for the hosted setup.
