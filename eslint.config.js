@@ -6,7 +6,17 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist', 'server/dist', 'node_modules', 'server/node_modules'] },
+  {
+    ignores: [
+      'dist',
+      'server/dist',
+      'server/public',
+      'node_modules',
+      'server/node_modules',
+      'e2e/test-results',
+      'e2e/playwright-report',
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
@@ -24,7 +34,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['server/**/*.ts', 'scripts/**/*.mjs', '*.config.{js,ts}'],
+    files: ['server/**/*.ts', 'scripts/**/*.mjs', '*.config.{js,ts}', 'e2e/**/*.{ts,mjs}'],
     languageOptions: { globals: globals.node },
   },
   prettier,
