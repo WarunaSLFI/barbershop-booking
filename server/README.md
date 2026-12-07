@@ -32,7 +32,7 @@ The workflow checks availability under a row lock. A PostgreSQL partial unique i
 
 ## Test
 
-Set `TEST_DATABASE_URL` to a separate database whose name ends with `_test`, then run `npm test`. The suite creates and removes its own schema. It holds a slot lock long enough to confirm that two HTTP requests are waiting in PostgreSQL at the same time, then checks that exactly one returns 201, one returns 409 and one active record remains.
+Set `TEST_DATABASE_URL` to a separate database whose name ends with `_test`, then run `npm test`. Each test file creates and removes its own schemas. The booking tests hold a slot lock long enough to confirm that two HTTP requests are waiting in PostgreSQL at the same time, then check that exactly one returns 201, one returns 409 and one active record remains. The owner demo tests check that its pool only sees its own schema, that a reset restores the sample, and that the hosted demo keeps the real owner API switched off.
 
 ## Owner preview
 

@@ -9,7 +9,7 @@ A mobile-friendly appointment booking app for a single barbershop. Customers can
 **[Try the Railway demo](https://barbershop-booking-production-3d5d07fc.up.railway.app/)** · No signup. The first load may take a few seconds if the service has been idle.
 
 - **Customer:** Pick a time, book a sample appointment, and cancel it. This flow uses the Railway demo’s PostgreSQL database.
-- **Try as owner:** Open the sample dashboard from the demo. Try adding or closing a slot, moving a booking, or cancelling one. Changes stay on the page and never affect the customer demo or its database. The live owner API stays disabled; see the local setup below for the database-backed owner dashboard.
+- **Try as owner:** Open the owner dashboard from the demo. Try adding or closing a slot, moving a booking, or cancelling one. Changes go through the real owner API to a shared demo schedule that resets every day, or when you press **Reset demo**. That schedule lives in its own database schema, so bookings made on the customer page are never shown or changed there. The real owner page and API stay switched off; see the local setup below for the key-protected owner dashboard.
 
 **Stack:** React 19, TypeScript, Vite, Express 5, PostgreSQL, Zod. Tested with Vitest, `node:test` integration tests against a real database, and Playwright end-to-end tests with axe accessibility checks. Deployed on Railway with Docker.
 
@@ -57,6 +57,8 @@ Each layer has one job:
 | Config                | `server/src/config/env.ts`                   | Validates environment variables at startup and lists every problem     |
 
 If a field changes in the contract, both the client and the server stop compiling until they agree again.
+
+**Hosted demo.** `railway.ts` serves the built client and the API from one container. Customers book daily sample slots. The owner demo at `/owner-demo` calls the same owner routes at `/api/owner-demo`, without a key, on its own schedule in a separate `owner_demo` schema. A second connection pool sets `search_path` to that schema, so the owner demo never sees or changes visitor bookings. Its schedule resets every Helsinki day, 30 minutes after the last change, or on **Reset demo**. `/owner` and `/api/owner` return 404.
 
 ## How double bookings are prevented
 
@@ -119,7 +121,9 @@ server/
     validation/      Zod request schemas
     config/          environment validation
     db/              pool, transactions, migrations
+    demo/            hosted demo sample slots and owner demo schedule
     server.ts        local API entry point
+    demoApp.ts       hosted demo routes: customer booking and owner demo
     railway.ts       hosted demo entry point
   db/migrations/     versioned SQL migrations
   test/              PostgreSQL integration tests
@@ -161,7 +165,8 @@ Playwright drives the hosted demo build (the same Vite build and Express entry p
 | -------------------- | ------------------------------------------------------------------------------------------------------------ |
 | Book, reload, cancel | A booking survives a reload and the time opens up again after cancelling                                     |
 | Two customers race   | Two browsers confirm the same time at once: exactly one wins, the other gets a clear message and fresh times |
-| Owner demo           | The sample dashboard works and the live owner API stays switched off                                         |
+| Owner demo           | Adding, closing, moving, cancelling and resetting go through the demo API and are still there after a reload |
+| Owner API off        | The real owner API stays switched off in the demo                                                            |
 | Accessibility (axe)  | No serious WCAG 2.1 AA problems on the booking page, the selected state or the owner demo                    |
 | Keyboard only        | The whole booking flow works without a mouse                                                                 |
 
