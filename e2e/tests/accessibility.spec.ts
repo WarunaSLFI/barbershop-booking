@@ -27,6 +27,13 @@ test('booking page with a time selected', async ({ page }) => {
 test('owner demo', async ({ page }) => {
   await page.goto('/owner-demo');
   await expect(page.getByRole('heading', { name: 'Owner dashboard.' })).toBeVisible();
+  const schedule = page.getByRole('region', { name: 'Upcoming schedule' });
+  await expect(schedule.getByRole('listitem').first()).toBeVisible();
+  await expectNoSeriousViolations(page);
+
+  // Also with the move form open.
+  await schedule.getByRole('button', { name: 'Change time' }).first().click();
+  await expect(schedule.getByRole('combobox', { name: 'New Helsinki time' })).toBeVisible();
   await expectNoSeriousViolations(page);
 });
 
