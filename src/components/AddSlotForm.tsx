@@ -5,14 +5,14 @@ type Props = {
   date: string;
   time: string;
   busy: boolean;
-  isSample: boolean;
+  isDemo: boolean;
   onDate: (value: string) => void;
   onTime: (value: string) => void;
   onSubmit: (event: FormEvent) => void;
   onLockOrReset: () => void;
 };
 
-export function AddSlotForm({ date, time, busy, isSample, onDate, onTime, onSubmit, onLockOrReset }: Props) {
+export function AddSlotForm({ date, time, busy, isDemo, onDate, onTime, onSubmit, onLockOrReset }: Props) {
   return (
     <section className="panel owner-add" aria-labelledby="owner-add-title">
       <p className="eyebrow">30 MIN / HAIRCUT</p>
@@ -41,7 +41,7 @@ export function AddSlotForm({ date, time, busy, isSample, onDate, onTime, onSubm
       </form>
       <p className="demo-note">Add times for the next 14 days. All times are Helsinki time.</p>
       <button type="button" className="secondary" disabled={busy} onClick={onLockOrReset}>
-        {isSample ? 'Reset sample schedule' : 'Lock dashboard'}
+        {isDemo ? 'Reset demo' : 'Lock dashboard'}
       </button>
     </section>
   );

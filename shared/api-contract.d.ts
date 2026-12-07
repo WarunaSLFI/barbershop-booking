@@ -32,7 +32,9 @@ export type BookingStatus<Time = Timestamp> = { startsAt: Time; cancelled: boole
 /** GET /api/bookings/:id, authorised with `Authorization: Bearer <cancelToken>` */
 export type BookingStatusResponse<Time = Timestamp> = { booking: BookingStatus<Time> };
 
-// Owner API: /api/owner, authorised with `Authorization: Bearer <owner key>`
+// Owner API: /api/owner, authorised with `Authorization: Bearer <owner key>`.
+// The hosted demo serves the same routes at /api/owner-demo on its own demo schedule,
+// without a key, plus POST /api/owner-demo/reset (204) to bring back the sample schedule.
 
 export type OwnerSlot<Time = Timestamp> = { id: string; startsAt: Time; bookingId: string | null };
 

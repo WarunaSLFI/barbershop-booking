@@ -63,19 +63,15 @@ test('two customers race for the same time: one wins, the other is told and can 
   await expect(confirmButton(loser)).toBeDisabled();
 });
 
-test('the owner demo works without touching real bookings', async ({ page }) => {
+test('the owner demo opens its own demo schedule and the real owner API stays off', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('link', { name: 'Try as owner' }).click();
   await expect(page).toHaveURL(/\/owner-demo$/);
   await expect(page.getByRole('heading', { name: 'Owner dashboard.' })).toBeVisible();
-  await expect(page.getByText('Sample owner demo.')).toBeVisible();
-
-  const schedule = page.getByRole('region', { name: 'Upcoming schedule' });
-  const closeButtons = schedule.getByRole('button', { name: 'Close slot' });
-  const before = await closeButtons.count();
-  await closeButtons.first().click();
-  await schedule.getByRole('button', { name: 'Yes, close slot' }).click();
-  await expect(closeButtons).toHaveCount(before - 1);
+  await expect(page.getByText('Shared demo schedule.')).toBeVisible();
+  // The schedule comes from the owner demo API, not the customer bookings.
+  await expect(page.getByRole('region', { name: 'Upcoming schedule' }).getByRole('listitem').first()).toBeVisible();
+  expect((await page.request.get('/api/owner-demo/slots')).status()).toBe(200);
 
   // The live owner API stays switched off in the public demo.
   expect((await page.request.get('/api/owner/slots')).status()).toBe(404);

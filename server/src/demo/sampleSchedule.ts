@@ -1,7 +1,8 @@
 import type { RequestHandler } from 'express';
 import type { Pool } from 'pg';
 
-const helsinkiDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Helsinki', dateStyle: 'short' });
+/** Formats an instant as its Helsinki date, e.g. 2026-12-24. */
+export const helsinkiDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Helsinki', dateStyle: 'short' });
 
 /**
  * Keeps a small rolling schedule in the demo: eight half-hour slots from 10:00 on each of

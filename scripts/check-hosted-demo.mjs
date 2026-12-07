@@ -12,12 +12,23 @@ assert.ok(assetPath);
 const js = await (await request(assetPath)).text();
 assert.match(js, /Portfolio demo only/);
 assert.match(js, /Try as owner/);
-assert.match(js, /Sample owner demo/);
+assert.match(js, /Shared demo schedule/);
 const ownerDemo = await request('/owner-demo');
 assert.equal(ownerDemo.status, 200);
 assert.match(ownerDemo.headers.get('content-type') ?? '', /text\/html/);
 assert.equal((await request('/owner')).status, 404);
 assert.equal((await request('/api/owner/slots')).status, 404);
+
+// The owner demo runs on its own sample schedule: 24 slots, four booked, no key needed.
+const demoSchedule = async () => {
+  const response = await request('/api/owner-demo/slots');
+  assert.equal(response.status, 200);
+  return (await response.json()).slots;
+};
+const demoSlots = await demoSchedule();
+assert.equal(demoSlots.length, 24);
+assert.equal(demoSlots.filter((slot) => slot.bookingId).length, 4);
+assert.equal((await request('/api/owner-demo/reset', { method: 'POST' })).status, 204);
 
 const availability = await request('/api/slots');
 assert.equal(availability.status, 200);
@@ -36,6 +47,10 @@ const responses = await Promise.all([
 assert.deepEqual(responses.map((r) => r.status).sort(), [201, 409]);
 const { booking, cancelToken } = await responses.find((r) => r.status === 201).json();
 const authorization = { Authorization: 'Bearer ' + cancelToken };
+// A customer booking never shows up in the owner demo.
+const afterBooking = await demoSchedule();
+assert.equal(afterBooking.filter((slot) => slot.bookingId).length, 4);
+assert.ok(afterBooking.every((slot) => slot.id !== slotId && slot.bookingId !== booking.id));
 assert.equal((await request('/api/bookings/' + booking.id, { headers: authorization })).status, 200);
 assert.equal(
   (
