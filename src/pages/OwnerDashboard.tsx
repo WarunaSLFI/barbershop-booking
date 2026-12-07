@@ -3,8 +3,8 @@ import { Masthead } from '../components/Masthead';
 import { OwnerSlotRow } from '../components/OwnerSlotRow';
 import { useOwnerSchedule } from '../hooks/useOwnerSchedule';
 
-export function OwnerDashboard({ sampleDemo = false }: { sampleDemo?: boolean } = {}) {
-  const owner = useOwnerSchedule(sampleDemo);
+export function OwnerDashboard({ demo = false }: { demo?: boolean } = {}) {
+  const owner = useOwnerSchedule(demo);
   return (
     <main className="shell">
       <Masthead linkHref="/" linkLabel="Customer view" />
@@ -13,9 +13,10 @@ export function OwnerDashboard({ sampleDemo = false }: { sampleDemo?: boolean } 
         <h1 id="owner-title">Owner dashboard.</h1>
         <p className="hero-copy">Set your availability and manage upcoming bookings.</p>
       </section>
-      {owner.isSample && (
+      {owner.isDemo && (
         <p className="booking-notice">
-          Sample owner demo. Changes stay on this page and reset when you refresh. They never affect customer bookings.
+          Shared demo schedule. Everyone trying the demo sees the same slots, and it resets every day. Bookings from the
+          customer page never appear here.
         </p>
       )}
       {owner.error && (
@@ -77,7 +78,11 @@ export function OwnerDashboard({ sampleDemo = false }: { sampleDemo?: boolean } 
                 Bookings ({owner.booked})
               </button>
             </div>
-            {owner.visible.length === 0 ? (
+            {owner.loading ? (
+              <p className="empty owner-row" role="status">
+                Loading the demo schedule…
+              </p>
+            ) : owner.visible.length === 0 ? (
               <p className="empty owner-row">No {owner.filter === 'all' ? 'upcoming slots' : 'upcoming bookings'}.</p>
             ) : (
               <ul className="owner-list">
@@ -102,7 +107,7 @@ export function OwnerDashboard({ sampleDemo = false }: { sampleDemo?: boolean } 
             date={owner.date}
             time={owner.time}
             busy={owner.busy}
-            isSample={owner.isSample}
+            isDemo={owner.isDemo}
             onDate={owner.setDate}
             onTime={owner.setTime}
             onSubmit={owner.addSlot}
