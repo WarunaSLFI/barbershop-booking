@@ -10,7 +10,7 @@
     "build": "tsc",
     "start": "node dist/src/server.js",
     "db:migrate": "node dist/src/migrate.js",
-    "test": "npm run build && node --test dist/test/booking.integration.test.js"
+    "test": "npm run build && node --test dist/test/*.test.js"
   },
   "dependencies": {
     "express": "^5.1.0",
