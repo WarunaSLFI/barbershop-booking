@@ -1,6 +1,5 @@
-import { Router } from 'express';
+import { Router, type RequestHandler } from 'express';
 import type { OpenSlotResponse, OwnerSlotsResponse } from '../../../shared/api-contract.js';
-import { requireOwnerKey } from '../middleware/requireOwnerKey.js';
 import { validateRequest, type Rejection } from '../middleware/validateRequest.js';
 import type { OwnerScheduleService } from '../services/ownerScheduleService.js';
 import { moveBookingRequest, openSlotRequest, ownerCancelRequest, slotRequest } from '../validation/schemas.js';
@@ -27,10 +26,13 @@ const cancelConflict: Rejection = {
   body: { message: 'The booking changed or has already started. Refresh the schedule.' },
 };
 
-/** Owner schedule API, mounted at /api/owner. Every route needs the owner access key. */
-export function ownerRoutes(service: OwnerScheduleService, ownerKey: string | undefined): Router {
+/**
+ * Owner schedule API. Every route runs behind `guard`: the owner access key check at
+ * /api/owner, or the demo schedule's reset check at /api/owner-demo (see ownerDemoRoutes).
+ */
+export function ownerRoutes(service: OwnerScheduleService, guard: RequestHandler): Router {
   const router = Router();
-  router.use(requireOwnerKey(ownerKey));
+  router.use(guard);
 
   router.get('/slots', async (_req, res) => {
     res.json({ slots: await service.listSlots() } satisfies OwnerSlotsResponse<Date>);

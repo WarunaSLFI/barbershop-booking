@@ -2,6 +2,7 @@ import express from 'express';
 import type { Pool } from 'pg';
 import { errorHandler } from './middleware/errorHandler.js';
 import { noStore } from './middleware/noStore.js';
+import { requireOwnerKey } from './middleware/requireOwnerKey.js';
 import { bookingRoutes } from './routes/bookingRoutes.js';
 import { ownerRoutes } from './routes/ownerRoutes.js';
 import { createBookingService } from './services/bookingService.js';
@@ -18,7 +19,7 @@ export function createApp(pool: Pool, ownerKey?: string) {
   app.use('/api', noStore);
   app.use(express.json({ limit: '2kb' }));
 
-  app.use('/api/owner', ownerRoutes(createOwnerScheduleService(pool), ownerKey));
+  app.use('/api/owner', ownerRoutes(createOwnerScheduleService(pool), requireOwnerKey(ownerKey)));
   app.use('/api', bookingRoutes(createBookingService(pool)));
 
   app.use(errorHandler);
