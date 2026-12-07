@@ -13,6 +13,9 @@ A mobile-friendly appointment booking app for a single barbershop. Customers can
 
 **Stack:** React 19, TypeScript, Vite, Express 5, PostgreSQL, Zod. Tested with Vitest, `node:test` integration tests against a real database, and Playwright end-to-end tests with axe accessibility checks. Deployed on Railway with Docker.
 
+<p align="center"><img src="docs/demo.gif" alt="Two customers press Confirm on the same time at the same moment. One gets the booking, the other is told the time is gone and sees fresh times." width="760"></p>
+<p align="center"><em>Two customers book the same time at the same moment. Only one gets it.</em></p>
+
 ## Screenshots
 
 <p>
