@@ -282,7 +282,8 @@ test('the production app still needs the owner key and has no owner demo routes'
 });
 
 test('resets on the first request of a new Helsinki day and after changes sit idle', async () => {
-  let clock = Date.now();
+  // Midday today in Helsinki, so the few minutes this test moves the clock never cross midnight.
+  let clock = Date.parse(helsinkiDay.format(Date.now()) + 'T10:00:00Z');
   const idleResetMs = 60_000;
   const request = await startDemo(ownerDemoSchedule(demoPool, { idleResetMs, now: () => clock }));
   const slots = async () => ownerSlots(request('/api/owner-demo/slots'));
@@ -318,4 +319,13 @@ test('the reset endpoint has a strict rate limit', async () => {
   const limited = await request('/api/owner-demo/reset', 'POST');
   assert.ok(Number(limited.headers.get('retry-after')) > 0);
   assert.equal((await request('/api/owner-demo/slots')).status, 200, 'other owner demo routes keep working');
+});
+
+test('without an owner demo schedule the customer demo still works and the owner demo answers 503', async () => {
+  const request = await serve(createDemoApp({ pool: customerPool }));
+  const res = await request('/api/owner-demo/slots');
+  assert.equal(res.status, 503);
+  assert.deepEqual(await res.json(), { message: 'The owner demo is not available right now.' });
+  assert.equal((await request('/api/slots')).status, 200);
+  assert.equal((await request('/api/owner/slots')).status, 404);
 });
