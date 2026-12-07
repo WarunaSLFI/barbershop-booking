@@ -12,8 +12,8 @@ import { ownerDemoRoutes } from './routes/ownerDemoRoutes.js';
 type DemoAppOptions = {
   /** The customer demo's database (the `public` schema). */
   pool: Pool;
-  /** The owner demo's separate schedule (the `owner_demo` schema). */
-  ownerDemo: OwnerDemoSchedule;
+  /** The owner demo's separate schedule (the `owner_demo` schema). Without it, the owner demo answers 503. */
+  ownerDemo?: OwnerDemoSchedule;
   /** The built client. Leave out to serve the API only. */
   publicDir?: URL;
 };
@@ -39,7 +39,14 @@ export function createDemoApp({ pool, ownerDemo, publicDir }: DemoAppOptions) {
     noStore,
     fixedWindowRateLimit({ limit: 120, windowMs: 60_000, message: 'Demo is busy. Try again in a minute.' }),
   );
-  app.use('/api/owner-demo', express.json({ limit: '2kb' }), ownerDemoRoutes(ownerDemo));
+  if (ownerDemo) {
+    app.use('/api/owner-demo', express.json({ limit: '2kb' }), ownerDemoRoutes(ownerDemo));
+  } else {
+    // The customer demo keeps working when the owner demo's schema could not be prepared.
+    app.use('/api/owner-demo', (_req, res) => {
+      res.status(503).json({ message: 'The owner demo is not available right now.' });
+    });
+  }
   app.get('/api/slots', seedSampleSlotsDaily(pool));
   app.use(createApp(pool));
 
